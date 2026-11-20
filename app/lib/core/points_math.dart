@@ -4,6 +4,7 @@
 ///   % = the shop's flat %, or the % of the slab the bill falls in (applies to the whole bill)
 ///   base   = floor(billPaise × %bps / 1,000,000)
 ///   points = floor(base × multiplier×100 / 100), then capped at maxPointsPerBill
+library;
 
 /// One range: bills from [fromRupees] up to the next range earn [percent] on the whole bill.
 class RewardSlab {

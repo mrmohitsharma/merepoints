@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -125,7 +124,7 @@ class _NewOfferSheetState extends State<_NewOfferSheet> {
   @override
   Widget build(BuildContext context) {
     final df = DateFormat('d MMM yyyy', 'en');
-    final base = 500;
+    const base = 500;
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(context).viewInsets.bottom + 20),
       child: SingleChildScrollView(

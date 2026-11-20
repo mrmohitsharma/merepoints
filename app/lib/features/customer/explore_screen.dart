@@ -121,7 +121,7 @@ class _ProductsTabState extends State<ProductsTab> with AutomaticKeepAliveClient
     if (_loading || _next == null) return;
     if (_scope == 'nearby' && _pos == null) {
       await _locate();
-      if (_pos == null) return;
+      if (!mounted || _pos == null) return;
     }
     final gen = _gen;
     setState(() => _loading = true);

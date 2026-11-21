@@ -4,10 +4,11 @@ import { AuthUser, CurrentUser, Public } from '../common/auth';
 import { parse } from '../common/util';
 import { AuthService } from './auth.service';
 import { E } from '../common/errors';
-
+import { OAuth2Client } from 'google-auth-library';
 import { config } from '../config';
 
-/** Verifies Google ID token against Google OAuth2 tokeninfo or development stub. */
+let googleClient: OAuth2Client | null = null;
+/** Checks the Google ID token's signature and audience (GOOGLE_CLIENT_IDS) with Google's public keys. */
 export const googleVerifier = async (idToken: string): Promise<{ sub: string; email?: string; name?: string }> => {
   if (config.otpDevEcho && idToken.startsWith('test_')) {
     const parts = idToken.split('_');
@@ -18,30 +19,32 @@ export const googleVerifier = async (idToken: string): Promise<{ sub: string; em
     };
   }
 
-  const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
-  if (!res.ok) {
-    throw E.unauth('Invalid Google ID token');
-  }
-  const data: any = await res.json().catch(() => ({}));
-  if (!data.sub) {
-    throw E.unauth('Google user ID (sub) not found in token');
+  const clientIds = config.googleClientIds.length
+    ? config.googleClientIds
+    : (config.googleClientId ? config.googleClientId.split(',').map((s) => s.trim()).filter(Boolean) : []);
+
+  if (!clientIds.length) {
+    throw E.bad('GOOGLE_NOT_CONFIGURED', 'Google sign-in is not switched on yet. Use mobile OTP or email.');
   }
 
-  if (config.googleClientId) {
-    const allowed = config.googleClientId.split(',').map((s) => s.trim()).filter(Boolean);
-    const matchesAud = allowed.includes(data.aud);
-    const matchesAzp = data.azp ? allowed.includes(data.azp) : false;
-    if (allowed.length && !matchesAud && !matchesAzp) {
-      throw E.unauth('Google ID token audience mismatch');
+  googleClient ??= new OAuth2Client();
+  try {
+    const ticket = await googleClient.verifyIdToken({ idToken, audience: clientIds });
+    const p = ticket.getPayload();
+    if (!p?.sub || p.email_verified === false) {
+      throw E.bad('GOOGLE_FAILED', 'Google account email is not verified');
     }
+    return { sub: p.sub, email: p.email, name: p.name };
+  } catch (err: any) {
+    if (err?.code === 'GOOGLE_FAILED' || err?.code === 'GOOGLE_NOT_CONFIGURED') throw err;
+    throw E.unauth(err?.message || 'Invalid Google ID token');
   }
-
-  return {
-    sub: data.sub,
-    email: data.email,
-    name: data.name,
-  };
 };
+
+const email = z.string().trim().toLowerCase().email('Enter a valid email').max(120);
+export const Password = z.string()
+  .min(8, 'Password must be at least 8 characters').max(72, 'Password is too long')
+  .regex(/[A-Za-z]/, 'Password needs at least one letter').regex(/\d/, 'Password needs at least one number');
 
 @Controller('auth')
 export class AuthController {
@@ -63,6 +66,26 @@ export class AuthController {
   google(@Body() body: unknown) {
     const { idToken } = parse(z.object({ idToken: z.string().min(10) }), body);
     return this.auth.google(idToken, googleVerifier);
+  }
+
+  @Public() @Post('email/signup')
+  emailSignup(@Body() body: unknown) {
+    return this.auth.emailSignup(parse(z.object({ email, password: Password, mobile: z.string(), code: z.string().regex(/^\d{6}$/), name: z.string().trim().min(2).max(80).optional() }), body));
+  }
+
+  @Public() @Post('email/login')
+  emailLogin(@Body() body: unknown) {
+    return this.auth.emailLogin(parse(z.object({ email, password: z.string().min(1).max(72) }), body));
+  }
+
+  @Public() @Post('password/forgot')
+  forgot(@Body() body: unknown) {
+    return this.auth.forgotPassword(parse(z.object({ email }), body).email);
+  }
+
+  @Public() @Post('password/reset')
+  reset(@Body() body: unknown) {
+    return this.auth.resetPassword(parse(z.object({ email, code: z.string().regex(/^\d{6}$/), password: Password }), body));
   }
 
   @Get('me')

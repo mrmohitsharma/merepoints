@@ -44,6 +44,38 @@ void _android() {
     }
     return s;
   });
+  // Older plugins (e.g. geocoding_android) compile against an old Android API while newer AndroidX libraries need 34+.
+  // Raise it for every plugin module so the release build passes the AAR metadata check.
+  final kts = File('android/build.gradle.kts');
+  final groovy = File('android/build.gradle');
+  if (kts.existsSync()) {
+    final t = kts.readAsStringSync();
+    if (!t.contains('MerePointsCompileSdk')) {
+      kts.writeAsStringSync('''$t
+
+// MerePointsCompileSdk: raise old plugin modules to a compileSdk the AndroidX libraries accept.
+subprojects {
+    if (name != "app") {
+        val raise: Project.() -> Unit = { extensions.findByName("android")?.withGroovyBuilder { "compileSdkVersion"(36) } }
+        if (state.executed) raise() else afterEvaluate { raise() }
+    }
+}
+''');
+    }
+  } else if (groovy.existsSync()) {
+    final t = groovy.readAsStringSync();
+    if (!t.contains('MerePointsCompileSdk')) {
+      groovy.writeAsStringSync('''$t
+
+// MerePointsCompileSdk: raise old plugin modules to a compileSdk the AndroidX libraries accept.
+subprojects { p ->
+    if (p.name != 'app') {
+        p.afterEvaluate { if (p.hasProperty('android')) { p.android { compileSdkVersion 36 } } }
+    }
+}
+''');
+    }
+  }
   // Debug builds talk to a local API over plain http (10.0.2.2). Release builds stay https-only.
   _patch('android/app/src/debug/AndroidManifest.xml', (s) {
     if (s.contains('usesCleartextTraffic')) return s;
@@ -65,6 +97,12 @@ void _ios() {
         s = s.replaceFirst('<dict>', '<dict>\n\t<key>${e.key}</key>\n\t${e.value}');
       }
     }
+    // Google sign-in on iPhone needs the iOS OAuth client ID: GOOGLE_IOS_CLIENT_ID=xxxx.apps.googleusercontent.com dart run tool/configure_platforms.dart
+    final iosId = Platform.environment['GOOGLE_IOS_CLIENT_ID'];
+    if (iosId != null && iosId.isNotEmpty && !s.contains('<key>GIDClientID</key>')) {
+      final reversed = iosId.split('.').reversed.join('.');
+      s = s.replaceFirst('<dict>', '<dict>\n\t<key>GIDClientID</key>\n\t<string>$iosId</string>\n\t<key>CFBundleURLTypes</key>\n\t<array><dict><key>CFBundleURLSchemes</key><array><string>$reversed</string></array></dict></array>');
+    }
     s = s.replaceFirstMapped(RegExp(r'(<key>CFBundleDisplayName</key>\s*<string>)[^<]*(</string>)'), (m) => '${m[1]}Mere Points${m[2]}');
     return s;
   });
@@ -72,6 +110,14 @@ void _ios() {
   if (podfile.existsSync()) {
     final p = podfile.readAsStringSync();
     final fixed = p.replaceFirst(RegExp(r"#?\s*platform :ios, '[\d.]+'"), "platform :ios, '13.0'");
-    if (fixed != p) podfile.writeAsStringSync(fixed);
+    var out = fixed;
+    // permission_handler only includes the permissions switched on here.
+    if (!out.contains('PERMISSION_CAMERA')) {
+      out = out.replaceFirst(
+        'flutter_additional_ios_build_settings(target)',
+        "flutter_additional_ios_build_settings(target)\n    target.build_configurations.each do |config|\n      config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['\$(inherited)', 'PERMISSION_CAMERA=1', 'PERMISSION_PHOTOS=1']\n    end",
+      );
+    }
+    if (out != p) podfile.writeAsStringSync(out);
   }
 }

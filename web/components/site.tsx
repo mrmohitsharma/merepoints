@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Download } from 'lucide-react';
 import { COMPANY } from '@/lib/company';
+import { AppDownloadPopup, HeaderDownloadButton } from '@/components/app-popup';
 
 export function Logo({ light = false }: { light?: boolean }) {
   return (
@@ -13,29 +14,10 @@ export function Logo({ light = false }: { light?: boolean }) {
   );
 }
 
-export function SiteBanner() {
-  if (!COMPANY.apkUrl || COMPANY.playStoreUrl) return null;
-  return (
-    <aside aria-label="Announcement" className="bg-forest-dark px-4 py-2 text-center text-xs sm:text-sm font-semibold text-white/90">
-      <div className="mx-auto flex max-w-6xl items-center justify-center gap-2 flex-wrap">
-        <span className="flex h-2 w-2 rounded-full bg-haldi animate-pulse" />
-        <span>Android App direct download is available while Play Store review is in progress:</span>
-        <a
-          href={COMPANY.apkUrl}
-          download
-          className="inline-flex items-center gap-1 rounded bg-haldi px-2.5 py-0.5 text-xs font-black text-forest-dark transition hover:bg-white"
-        >
-          <Download size={12} /> Download APK (v1.0)
-        </a>
-      </div>
-    </aside>
-  );
-}
-
 export function SiteHeader() {
   return (
     <>
-      <SiteBanner />
+      <AppDownloadPopup />
       <header className="sticky top-0 z-40 border-b border-forest/10 bg-cream/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
           <Logo />
@@ -48,16 +30,7 @@ export function SiteHeader() {
             <Link href="/#sawaal" className="hover:text-forest">Sawaal</Link>
           </nav>
           <div className="flex items-center gap-2">
-            {COMPANY.apkUrl && !COMPANY.playStoreUrl && (
-              <a
-                href={COMPANY.apkUrl}
-                download
-                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-forest/20 bg-white px-3 text-[14px] font-bold text-forest shadow-sm transition hover:bg-forest-50"
-              >
-                <Download size={15} className="text-forest" />
-                <span className="hidden sm:inline">Download</span> APK
-              </a>
-            )}
+            <HeaderDownloadButton />
             <Link href="/merchant/login/" className="hidden h-10 items-center rounded-lg px-3 text-[15px] font-bold text-forest hover:bg-forest-50 sm:inline-flex">Shop login</Link>
             <Link href="/get-started/" className="inline-flex h-10 items-center rounded-lg bg-forest px-4 text-[15px] font-bold text-white hover:bg-forest-dark">Register karein</Link>
           </div>

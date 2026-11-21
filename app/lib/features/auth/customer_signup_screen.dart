@@ -25,6 +25,7 @@ class _CustomerSignupScreenState extends State<CustomerSignupScreen> {
   late final _name = TextEditingController(text: context.read<Session>().name ?? '');
   final _city = TextEditingController();
   final _area = TextEditingController();
+  final _upi = TextEditingController();
   final _work = <String>[]; // order picked = first is the main one
   int _step = 0;
   bool _locating = false;
@@ -38,6 +39,10 @@ class _CustomerSignupScreenState extends State<CustomerSignupScreen> {
     if (sCity != null && sCity.isNotEmpty) {
       _city.text = sCity;
     }
+    final sUpi = context.read<Session>().upiId;
+    if (sUpi != null && sUpi.isNotEmpty) {
+      _upi.text = sUpi;
+    }
     _locate();
   }
 
@@ -46,6 +51,7 @@ class _CustomerSignupScreenState extends State<CustomerSignupScreen> {
     _name.dispose();
     _city.dispose();
     _area.dispose();
+    _upi.dispose();
     super.dispose();
   }
 
@@ -126,6 +132,7 @@ class _CustomerSignupScreenState extends State<CustomerSignupScreen> {
       'professions': _work,
       'city': _city.text.trim(),
       if (_area.text.trim().isNotEmpty) 'area': _area.text.trim(),
+      if (_upi.text.trim().isNotEmpty) 'upiId': _upi.text.trim(),
       if (_state != null) 'state': _state,
       if (_pincode != null) 'pincode': _pincode,
       if (_lat != null) ...{'lat': _lat, 'lng': _lng},
@@ -262,6 +269,17 @@ class _CustomerSignupScreenState extends State<CustomerSignupScreen> {
         TextField(controller: _city, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'City', prefixIcon: Icon(Icons.location_city_outlined)), onChanged: (_) => setState(() {})),
         const SizedBox(height: 12),
         TextField(controller: _area, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Area / locality (optional)', prefixIcon: Icon(Icons.map_outlined))),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _upi,
+          keyboardType: TextInputType.emailAddress,
+          autocorrect: false,
+          decoration: const InputDecoration(
+            labelText: 'Your UPI ID (shops pay your points here)',
+            hintText: 'name@ybl',
+            prefixIcon: Icon(Icons.account_balance_outlined),
+          ),
+        ),
         const SizedBox(height: 14),
         const InfoNote('Your exact location is used only to show shops near you. You can change it any time in Profile.'),
       ]);

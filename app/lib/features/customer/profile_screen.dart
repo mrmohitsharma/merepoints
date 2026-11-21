@@ -34,6 +34,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (v == null || v.isEmpty || !mounted) return;
     try {
       await context.read<ApiClient>().patch('me/customer', {field: v});
+      if (mounted) await context.read<Session>().refresh();
       if (mounted) showOk(context, 'Saved');
     } catch (e) {
       if (mounted) showError(context, e);
@@ -72,7 +73,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
         WhiteCard(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(children: [
-            row(Icons.account_balance_outlined, 'UPI ID for payouts', 'Shops pay your points here', () => _edit('upiId', 'Your UPI ID', hint: 'name@ybl')),
+            row(
+              Icons.account_balance_outlined,
+              'UPI ID for payouts',
+              s.upiId != null && s.upiId!.isNotEmpty ? s.upiId! : 'Shops pay your points here',
+              () => _edit('upiId', 'Your UPI ID', initial: s.upiId, hint: 'name@ybl'),
+              subColor: s.upiId != null && s.upiId!.isNotEmpty ? VP.blue : VP.muted,
+            ),
             row(Icons.translate, context.t('language'), languages.firstWhere((l) => l.$1 == s.language).$2, () async {
               await Navigator.push(context, MaterialPageRoute(builder: (_) => const LanguageScreen(popOnDone: true)));
               if (!context.mounted) return;

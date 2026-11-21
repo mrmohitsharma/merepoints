@@ -57,6 +57,11 @@ class Session extends ChangeNotifier {
   String? mobile;
   String? name;
   String? city;
+  String? upiId;
+  String? upiVerifiedName;
+  String? profession;
+  List<String>? professions;
+  bool smsOnEarn = false;
   bool isCustomer = false;
   bool isSuperAdmin = false;
   List<ShopRole> shops = [];
@@ -71,6 +76,7 @@ class Session extends ChangeNotifier {
       languageChosen = true;
     }
     city = await _store.read(key: 'city');
+    upiId = await _store.read(key: 'upiId');
     final token = await _store.read(key: 'token');
     if (token == null) {
       state = SessionState.signedOut;
@@ -157,6 +163,18 @@ class Session extends ChangeNotifier {
     mobile = u['mobile'] as String?;
     name = u['name'] as String?;
     if (u['city'] != null) city = u['city'] as String?;
+    if (u['upiId'] != null || u['upi_id'] != null) {
+      upiId = (u['upiId'] ?? u['upi_id']) as String?;
+      if (upiId != null) _store.write(key: 'upiId', value: upiId!);
+    }
+    if (u['upiVerifiedName'] != null || u['upi_verified_name'] != null) {
+      upiVerifiedName = (u['upiVerifiedName'] ?? u['upi_verified_name']) as String?;
+    }
+    if (u['profession'] != null) profession = u['profession'] as String?;
+    if (u['professions'] != null) professions = (u['professions'] as List).cast<String>();
+    if (u['smsOnEarn'] != null || u['sms_on_earn'] != null) {
+      smsOnEarn = (u['smsOnEarn'] ?? u['sms_on_earn']) == true;
+    }
     isCustomer = r['customer'] == true;
     isSuperAdmin = r['superAdmin'] == true;
     shops = (r['shops'] as List).map((e) => ShopRole.fromJson(e as Map<String, dynamic>)).toList();

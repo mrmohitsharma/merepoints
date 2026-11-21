@@ -67,6 +67,8 @@ class _FindCustomerScreenState extends State<FindCustomerScreen> {
     final res = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (_) => QuickAddSheet(mobile: _mobile.text),
     );
     if (res != null && mounted) {
@@ -164,31 +166,86 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
   String _profession = 'carpenter';
 
   @override
+  void dispose() {
+    _mobile.dispose();
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(context).viewInsets.bottom + 20),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('Add new customer', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 14),
-        TextField(
-          controller: _mobile,
-          keyboardType: TextInputType.phone,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
-          decoration: const InputDecoration(labelText: 'Mobile', prefixText: '+91  '),
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    return SafeArea(
+      child: Container(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.85,
         ),
-        const SizedBox(height: 12),
-        TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Name')),
-        const SizedBox(height: 12),
-        ChoiceChips<String>(options: professions, selected: {_profession}, onTap: (p) => setState(() => _profession = p)),
-        const SizedBox(height: 18),
-        BusyButton(
-          label: 'Add customer',
-          onPressed: () async {
-            final r = await context.read<ApiClient>().spost('customers', {'mobile': _mobile.text, 'name': _name.text.trim(), 'profession': _profession});
-            if (context.mounted) Navigator.pop(context, {...(r as Map<String, dynamic>), 'mobile': _mobile.text});
-          },
+        padding: EdgeInsets.fromLTRB(20, 16, 20, bottomInset + 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Add new customer',
+                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close),
+                  tooltip: 'Close',
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: _mobile,
+                      keyboardType: TextInputType.phone,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
+                      decoration: const InputDecoration(labelText: 'Mobile', prefixText: '+91  '),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _name,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(labelText: 'Name'),
+                    ),
+                    const SizedBox(height: 14),
+                    const Text('Profession', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: VP.muted)),
+                    const SizedBox(height: 6),
+                    ChoiceChips<String>(
+                      options: professions,
+                      selected: {_profession},
+                      onTap: (p) => setState(() => _profession = p),
+                    ),
+                    const SizedBox(height: 14),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            BusyButton(
+              label: 'Add customer',
+              onPressed: () async {
+                final r = await context.read<ApiClient>().spost('customers', {
+                  'mobile': _mobile.text,
+                  'name': _name.text.trim(),
+                  'profession': _profession,
+                });
+                if (context.mounted) Navigator.pop(context, {...(r as Map<String, dynamic>), 'mobile': _mobile.text});
+              },
+            ),
+          ],
         ),
-      ]),
+      ),
     );
   }
 }

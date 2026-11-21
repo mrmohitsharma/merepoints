@@ -35,11 +35,14 @@ class _QrScannerViewState extends State<QrScannerView>
   late final AnimationController _line;
   _Cam _cam = _Cam.checking;
   bool _torch = false;
+  bool _isStarting = false;
+  CameraFacing _facing = CameraFacing.back;
 
   MobileScannerController _createController() => MobileScannerController(
         detectionSpeed: DetectionSpeed.noDuplicates,
         formats: const [BarcodeFormat.qrCode],
-        autoStart: true,
+        facing: _facing,
+        autoStart: false, // Explicitly controlled to eliminate race conditions
       );
 
   @override
@@ -51,7 +54,7 @@ class _QrScannerViewState extends State<QrScannerView>
       duration: const Duration(milliseconds: 1800),
     )..repeat(reverse: true);
     WidgetsBinding.instance.addObserver(this);
-    _askPermission();
+    _checkAndStart();
   }
 
   @override
@@ -62,6 +65,51 @@ class _QrScannerViewState extends State<QrScannerView>
     super.dispose();
   }
 
+  Future<void> _checkAndStart({bool prompt = true}) async {
+    var s = await Permission.camera.status;
+    if (!s.isGranted && prompt && !s.isPermanentlyDenied) {
+      s = await Permission.camera.request();
+    }
+    if (!mounted) return;
+    if (s.isGranted) {
+      setState(() => _cam = _Cam.granted);
+      await _startCamera();
+    } else {
+      setState(() {
+        _cam = (s.isPermanentlyDenied || s.isRestricted) ? _Cam.blocked : _Cam.denied;
+      });
+    }
+  }
+
+  Future<void> _startCamera() async {
+    if (_isStarting || !mounted) return;
+    if (_ctl.value.isRunning) return;
+    _isStarting = true;
+    try {
+      await _ctl.start();
+    } catch (e) {
+      debugPrint('MobileScannerController start error: $e');
+    } finally {
+      if (mounted) {
+        _isStarting = false;
+      }
+    }
+  }
+
+  Future<void> _restartScanner() async {
+    if (!mounted) return;
+    setState(() => _cam = _Cam.checking);
+    try {
+      await _ctl.stop();
+    } catch (_) {}
+    try {
+      _ctl.dispose();
+    } catch (_) {}
+    await Future.delayed(const Duration(milliseconds: 200));
+    _ctl = _createController();
+    await _checkAndStart();
+  }
+
   /// App lifecycle handling: pause camera when backgrounded/inactive to free hardware,
   /// restart camera when resumed, or re-check permission if user returned from Settings.
   @override
@@ -70,18 +118,16 @@ class _QrScannerViewState extends State<QrScannerView>
     switch (state) {
       case AppLifecycleState.resumed:
         if (_cam == _Cam.granted) {
-          try {
-            _ctl.start();
-          } catch (_) {
-            _restartScanner();
+          if (!_ctl.value.isRunning && !_isStarting) {
+            _startCamera();
           }
         } else {
-          _askPermission(promptIfNeeded: false);
+          _checkAndStart(prompt: false);
         }
         break;
       case AppLifecycleState.inactive:
       case AppLifecycleState.paused:
-        if (_cam == _Cam.granted) {
+        if (_ctl.value.isRunning) {
           try {
             _ctl.stop();
           } catch (_) {}
@@ -93,34 +139,6 @@ class _QrScannerViewState extends State<QrScannerView>
     }
   }
 
-  Future<void> _askPermission({bool promptIfNeeded = true}) async {
-    var s = await Permission.camera.status;
-    if (!s.isGranted && promptIfNeeded && !s.isPermanentlyDenied) {
-      s = await Permission.camera.request();
-    }
-    if (!mounted) return;
-    setState(() {
-      _cam = s.isGranted
-          ? _Cam.granted
-          : (s.isPermanentlyDenied || s.isRestricted)
-              ? _Cam.blocked
-              : _Cam.denied;
-    });
-  }
-
-  Future<void> _restartScanner() async {
-    if (!mounted) return;
-    setState(() => _cam = _Cam.checking);
-    try {
-      await _ctl.stop();
-    } catch (_) {}
-    try {
-      await _ctl.dispose();
-    } catch (_) {}
-    _ctl = _createController();
-    await _askPermission();
-  }
-
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
@@ -129,7 +147,7 @@ class _QrScannerViewState extends State<QrScannerView>
         fit: StackFit.expand,
         children: [
           if (_cam == _Cam.granted) _camera() else _permissionCard(),
-          // Top bar: back, title, torch. Own gradient so the title stays readable on any picture.
+          // Top bar: back, title, torch, switch camera.
           Positioned(
             top: 0,
             left: 0,
@@ -153,7 +171,7 @@ class _QrScannerViewState extends State<QrScannerView>
                         icon: const Icon(Icons.arrow_back),
                         tooltip: 'Back',
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           widget.title,
@@ -166,7 +184,18 @@ class _QrScannerViewState extends State<QrScannerView>
                           ),
                         ),
                       ),
-                      if (_cam == _Cam.granted)
+                      if (_cam == _Cam.granted) ...[
+                        IconButton.filledTonal(
+                          tooltip: 'Flip camera',
+                          onPressed: () async {
+                            setState(() {
+                              _facing = _facing == CameraFacing.back ? CameraFacing.front : CameraFacing.back;
+                            });
+                            await _restartScanner();
+                          },
+                          icon: const Icon(Icons.flip_camera_android),
+                        ),
+                        const SizedBox(width: 6),
                         IconButton.filledTonal(
                           tooltip: 'Torch',
                           onPressed: () async {
@@ -176,8 +205,8 @@ class _QrScannerViewState extends State<QrScannerView>
                             } catch (_) {}
                           },
                           icon: Icon(_torch ? Icons.flash_on : Icons.flash_off),
-                        )
-                      else
+                        ),
+                      ] else
                         const SizedBox(width: 48),
                     ],
                   ),
@@ -213,24 +242,22 @@ class _QrScannerViewState extends State<QrScannerView>
             },
             errorBuilder: (context, error, child) {
               debugPrint('MobileScanner error: ${error.errorCode} - ${error.errorDetails?.message}');
-              if (error.errorCode == MobileScannerErrorCode.permissionDenied) {
-                return _permissionCard(
-                  message: 'Camera permission is required to scan QR codes. Open Settings and allow Camera access.',
-                  actionLabel: 'Open settings',
-                  onAction: () => openAppSettings(),
-                );
-              }
-              if (error.errorCode == MobileScannerErrorCode.unsupported) {
-                return _permissionCard(
-                  message: 'Camera scanning is not supported on this device. You can search by mobile number below.',
-                  actionLabel: 'Try again',
-                  onAction: _restartScanner,
-                );
-              }
+              final isPermission = error.errorCode == MobileScannerErrorCode.permissionDenied;
+              final detail = error.errorDetails?.message;
+              final msg = isPermission
+                  ? 'Camera permission is required to scan QR codes. Open Settings and allow Camera access.'
+                  : 'We could not start the camera${detail != null && detail.isNotEmpty ? " ($detail)" : ""}. You can try again, flip camera, or search by mobile number below.';
+
               return _permissionCard(
-                message: 'We could not start the camera. Close other apps that use it and try again.',
-                actionLabel: 'Try again',
-                onAction: _restartScanner,
+                message: msg,
+                actionLabel: isPermission ? 'Open settings' : 'Try again',
+                onAction: () async {
+                  if (isPermission) {
+                    await openAppSettings();
+                  } else {
+                    await _restartScanner();
+                  }
+                },
               );
             },
           ),
@@ -287,7 +314,7 @@ class _QrScannerViewState extends State<QrScannerView>
     final checking = _cam == _Cam.checking && message == null;
     final text = message ??
         (checking
-            ? 'Asking for camera access…'
+            ? 'Starting camera…'
             : blocked
                 ? 'Camera is switched off for Mere Points. Open Settings › Permissions › Camera and allow it.'
                 : 'Mere Points needs the camera to scan your customer\'s QR code.');
@@ -300,7 +327,7 @@ class _QrScannerViewState extends State<QrScannerView>
           if (blocked) {
             openAppSettings();
           } else {
-            _askPermission();
+            _checkAndStart();
           }
         };
 

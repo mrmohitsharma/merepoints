@@ -57,6 +57,16 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  Future<void> _linkGoogle() async {
+    final m = _mobile.text.replaceAll(RegExp(r'\D'), '');
+    if (m.length != 10) throw ApiException(400, 'BAD_MOBILE', 'Enter your 10-digit mobile number');
+    final r = await context.read<ApiClient>().post('auth/google/link', {
+      'mobile': m,
+      'linkToken': widget.linkToken,
+    }) as Map<String, dynamic>;
+    if (mounted) await _finish(context, r);
+  }
+
   Future<void> _getOtp() async {
     final m = _mobile.text.replaceAll(RegExp(r'\D'), '');
     if (m.length != 10) throw ApiException(400, 'BAD_MOBILE', 'Enter your 10-digit mobile number');
@@ -137,7 +147,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        linking ? 'Verify your mobile number once to finish.' : 'Shops reward regular customers · Collect points',
+                        linking ? 'Enter your mobile number to finish setup.' : 'Shops reward regular customers · Collect points',
                         textAlign: TextAlign.center,
                         style: const TextStyle(color: Color(0xFFD5E3F2), fontSize: 14, height: 1.3),
                       ),
@@ -180,19 +190,25 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  List<Widget> _mobileForm(String lang) => [
-        Text(tr(lang, 'mobile'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 8),
-        TextField(
-          controller: _mobile,
-          keyboardType: TextInputType.phone,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
-          style: const TextStyle(fontSize: 21),
-          decoration: const InputDecoration(prefixText: '+91  ', hintText: '98765 43210'),
-        ),
-        const SizedBox(height: 14),
-        BusyButton(label: tr(lang, 'get_otp'), onPressed: _getOtp),
-      ];
+  List<Widget> _mobileForm(String lang) {
+    final linking = widget.linkToken != null;
+    return [
+      Text(tr(lang, 'mobile'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 8),
+      TextField(
+        controller: _mobile,
+        keyboardType: TextInputType.phone,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
+        style: const TextStyle(fontSize: 21),
+        decoration: const InputDecoration(prefixText: '+91  ', hintText: '98765 43210'),
+      ),
+      const SizedBox(height: 14),
+      BusyButton(
+        label: linking ? tr(lang, 'continue') : tr(lang, 'get_otp'),
+        onPressed: linking ? _linkGoogle : _getOtp,
+      ),
+    ];
+  }
 
   List<Widget> _emailForm() => [
         TextField(

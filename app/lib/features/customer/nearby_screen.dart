@@ -65,45 +65,68 @@ class _NearbyScreenState extends State<NearbyScreen> {
       body: Column(children: [
         Container(
           color: Colors.white,
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          padding: const EdgeInsets.fromLTRB(0, 12, 0, 10),
           child: Column(children: [
-            TextField(
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search shop name'),
-              onChanged: (v) {
-                _debounce?.cancel();
-                _debounce = Timer(const Duration(milliseconds: 350), () {
-                  _search = v.trim();
-                  _key.currentState?.reload();
-                });
-              },
-            ),
-            const SizedBox(height: 8),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(children: [
-                for (final e in {null: 'All', ..._cats}.entries)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(label: Text(e.value), selected: _category == e.key, onSelected: (_) {
-                      setState(() => _category = e.key);
-                      _key.currentState?.reload();
-                    }),
-                  ),
-              ]),
-            ),
-            Row(children: [
-              const Text('Within', style: TextStyle(color: VP.muted)),
-              const SizedBox(width: 6),
-              DropdownButton<int>(
-                value: _radius,
-                underline: const SizedBox(),
-                items: const [2, 5, 10, 25].map((r) => DropdownMenuItem(value: r, child: Text('$r km'))).toList(),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: TextField(
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.search),
+                  hintText: 'Search shop name',
+                ),
                 onChanged: (v) {
-                  setState(() => _radius = v!);
-                  _key.currentState?.reload();
+                  _debounce?.cancel();
+                  _debounce = Timer(const Duration(milliseconds: 350), () {
+                    _search = v.trim();
+                    _key.currentState?.reload();
+                  });
                 },
               ),
-            ]),
+            ),
+            const SizedBox(height: 10),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(children: [
+                Container(
+                  height: 38,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF0F4F8),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: const Color(0xFFCBD3DC)),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<int>(
+                      value: _radius,
+                      icon: const Icon(Icons.keyboard_arrow_down, size: 18, color: VP.muted),
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: VP.ink),
+                      items: const [2, 5, 10, 25].map((r) => DropdownMenuItem(value: r, child: Text('$r km'))).toList(),
+                      onChanged: (v) {
+                        if (v != null) {
+                          setState(() => _radius = v);
+                          _key.currentState?.reload();
+                        }
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(width: 1, height: 26, color: VP.line),
+                const SizedBox(width: 8),
+                for (final e in {null: 'All', ..._cats}.entries) ...[
+                  ChoiceChip(
+                    label: Text(e.value),
+                    selected: _category == e.key,
+                    onSelected: (_) {
+                      setState(() => _category = e.key);
+                      _key.currentState?.reload();
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                ],
+              ]),
+            ),
           ]),
         ),
         Expanded(
@@ -135,21 +158,79 @@ class _NearbyScreenState extends State<NearbyScreen> {
                             return Padding(
                               padding: const EdgeInsets.only(bottom: 8),
                               child: WhiteCard(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                padding: const EdgeInsets.all(12),
                                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ShopProfileScreen(shopId: s['id'] as int))),
-                                child: Row(children: [
-                                  ShopLogo(name: '${s['name']}', url: s['logoUrl'] as String?),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                      Text('${s['name']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                                      Text('${(s['categories'] as List).take(2).map((c) => _cats[c] ?? c).join(' · ')} · ${rateText(s)} back · 1 pt = ${rupees(asNum(s['pointValueRupees']))}',
-                                          style: const TextStyle(fontSize: 13, color: VP.muted)),
-                                      Text(tag, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: offer != null ? VP.amberText : mine != null ? VP.blue : VP.green)),
-                                    ]),
-                                  ),
-                                  Text('${s['km']} km', style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF3C4856))),
-                                ]),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    ShopLogo(name: '${s['name']}', url: s['logoUrl'] as String?, size: 48),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  '${s['name']}',
+                                                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                              if (s['km'] != null) ...[
+                                                const SizedBox(width: 8),
+                                                Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                                  decoration: BoxDecoration(
+                                                    color: const Color(0xFFF0F4F8),
+                                                    borderRadius: BorderRadius.circular(6),
+                                                  ),
+                                                  child: Row(
+                                                    mainAxisSize: MainAxisSize.min,
+                                                    children: [
+                                                      const Icon(Icons.location_on_outlined, size: 12, color: VP.muted),
+                                                      const SizedBox(width: 2),
+                                                      Text(
+                                                        '${s['km']} km',
+                                                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF3C4856)),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            '${(s['categories'] as List).take(2).map((c) => _cats[c] ?? c).join(' · ')} · ${rateText(s)} back · 1 pt = ${rupees(asNum(s['pointValueRupees']))}',
+                                            style: const TextStyle(fontSize: 13, color: VP.muted),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                          const SizedBox(height: 6),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                            decoration: BoxDecoration(
+                                              color: offer != null ? VP.amberSoft : mine != null ? VP.blueSoft : VP.greenSoft,
+                                              borderRadius: BorderRadius.circular(6),
+                                            ),
+                                            child: Text(
+                                              tag,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w700,
+                                                color: offer != null ? VP.amberText : mine != null ? VP.blue : VP.green,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             );
                           },

@@ -77,7 +77,7 @@ class _CustomerSignupScreenState extends State<CustomerSignupScreen> {
       _lat = pos.latitude;
       _lng = pos.longitude;
       try {
-        final m = (await placemarkFromCoordinates(pos.latitude, pos.longitude)).firstOrNull;
+        final m = (await Geocoding().placemarkFromCoordinates(pos.latitude, pos.longitude)).firstOrNull;
         if (m != null) {
           final city = (m.locality?.isNotEmpty == true ? m.locality : m.subAdministrativeArea) ?? '';
           final area = m.subLocality ?? '';
@@ -85,7 +85,7 @@ class _CustomerSignupScreenState extends State<CustomerSignupScreen> {
           if (area.isNotEmpty) _area.text = area;
           _state = m.administrativeArea?.isNotEmpty == true ? m.administrativeArea : null;
           _pincode = RegExp(r'^\d{6}$').hasMatch(m.postalCode ?? '') ? m.postalCode : null;
-          _detected = [area, city, _state].where((e) => e != null && e.isNotEmpty).join(', ');
+          _detected = <String?>[area, city, _state].where((e) => e != null && e.isNotEmpty).cast<String>().join(', ');
         }
       } catch (_) {
         _detected = 'Location saved. Type your city below.';

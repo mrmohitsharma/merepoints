@@ -124,7 +124,7 @@ class Session extends ChangeNotifier {
         desiredAccuracy: LocationAccuracy.medium,
         timeLimit: const Duration(seconds: 10),
       );
-      final placemarks = await placemarkFromCoordinates(pos.latitude, pos.longitude);
+      final placemarks = await Geocoding().placemarkFromCoordinates(pos.latitude, pos.longitude);
       final m = placemarks.firstOrNull;
       if (m != null) {
         final detected = (m.locality?.isNotEmpty == true ? m.locality : m.subAdministrativeArea) ?? '';

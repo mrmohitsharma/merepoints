@@ -53,6 +53,13 @@ class _ExploreScreenState extends State<ExploreScreen> with SingleTickerProvider
           bottom: TabBar(
             controller: _tabs,
             labelStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            unselectedLabelStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+            labelColor: VP.blue,
+            unselectedLabelColor: VP.muted,
+            indicatorColor: VP.blue,
+            indicatorWeight: 3,
+            indicatorSize: TabBarIndicatorSize.tab,
+            dividerColor: const Color(0xFFE5E9F0),
             tabs: const [Tab(text: 'Shops'), Tab(text: 'Products')],
           ),
         ),
@@ -181,7 +188,7 @@ class _ProductsTabState extends State<ProductsTab> with AutomaticKeepAliveClient
       child: ListView(controller: _scroll, padding: const EdgeInsets.only(bottom: 110), children: [
         Container(
           color: Colors.white,
-          padding: const EdgeInsets.fromLTRB(0, 10, 0, 10),
+          padding: const EdgeInsets.fromLTRB(0, 12, 0, 12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -199,7 +206,7 @@ class _ProductsTabState extends State<ProductsTab> with AutomaticKeepAliveClient
                   _category = null;
                   _canTake = false;
                 })),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),

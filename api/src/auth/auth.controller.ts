@@ -68,6 +68,12 @@ export class AuthController {
     return this.auth.google(idToken, googleVerifier);
   }
 
+  @Public() @Post('google/link')
+  linkGoogle(@Body() body: unknown) {
+    const b = parse(z.object({ mobile: z.string(), linkToken: z.string().min(10) }), body);
+    return this.auth.linkGoogle(b.mobile, b.linkToken);
+  }
+
   @Public() @Post('email/signup')
   emailSignup(@Body() body: unknown) {
     return this.auth.emailSignup(parse(z.object({ email, password: Password, mobile: z.string(), code: z.string().regex(/^\d{6}$/), name: z.string().trim().min(2).max(80).optional() }), body));

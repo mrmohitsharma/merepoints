@@ -97,6 +97,23 @@ function Login() {
     }
   }
 
+  async function linkGoogleMobile(e?: React.FormEvent) {
+    if (e) e.preventDefault();
+    setErr('');
+    const m = mobile.replace(/\D/g, '').slice(-10);
+    if (!/^[6-9]\d{9}$/.test(m)) return setErr('Enter a valid 10-digit mobile number');
+    if (!linkToken) return setErr('Google sign-in session expired. Please sign in again.');
+    setBusy(true);
+    try {
+      const r = await merchantApi.post('auth/google/link', { mobile: m, linkToken });
+      afterLogin(r);
+    } catch (e) {
+      setErr((e as ApiError).message || 'Failed to link mobile number');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function sendOtp(targetMobile = mobile) {
     setErr('');
     const m = targetMobile.replace(/\D/g, '').slice(-10);
@@ -471,14 +488,11 @@ function Login() {
 
       {step === 'link_mobile' && (
         <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            sendOtp();
-          }}
+          onSubmit={linkGoogleMobile}
           className="space-y-4"
         >
           <Note tone="brand">
-            Mere Points requires a verified 10-digit mobile number to link your shop wallet and SMS alerts.
+            Enter your mobile number to link with your Gmail account and finish setting up.
           </Note>
           <Field label="Enter your 10-digit mobile number">
             <div className="flex">
@@ -498,7 +512,7 @@ function Login() {
           </Field>
           {err && <p className="text-sm text-bad">{err}</p>}
           <Button className="w-full" size="lg" busy={busy}>
-            Send OTP to link mobile
+            Continue
           </Button>
           <button
             type="button"

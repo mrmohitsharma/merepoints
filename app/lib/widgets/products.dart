@@ -112,7 +112,7 @@ class ProductGrid extends StatelessWidget {
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           padding: EdgeInsets.zero,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, crossAxisSpacing: 8, mainAxisSpacing: 8, childAspectRatio: showShop ? 0.52 : 0.58),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, crossAxisSpacing: 8, mainAxisSpacing: 8, childAspectRatio: showShop ? 0.49 : 0.55),
           itemCount: items.length,
           itemBuilder: (_, i) => ProductTile(p: items[i], showShop: showShop, onTap: () => onTap(items[i])),
         ),

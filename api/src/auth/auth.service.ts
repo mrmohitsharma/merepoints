@@ -162,8 +162,40 @@ export class AuthService {
     if (!g) throw E.bad('GOOGLE_FAILED', 'Google sign-in failed. Please try again.');
     const u = await this.db.one('SELECT id FROM users WHERE google_sub = $1', [g.sub]);
     if (u) return this.session(u.id);
+    if (g.email) {
+      const byEmail = await this.db.one('SELECT id FROM users WHERE email = $1', [g.email.toLowerCase().trim()]);
+      if (byEmail) {
+        await this.db.pool.query('UPDATE users SET google_sub = $1 WHERE id = $2', [g.sub, byEmail.id]);
+        return this.session(byEmail.id);
+      }
+    }
     const linkToken = await this.jwt.signAsync({ kind: 'google_link', gsub: g.sub, email: g.email, name: g.name }, { expiresIn: '15m' });
     return { needsMobile: true, linkToken, email: g.email, name: g.name };
+  }
+
+  /**
+   * Completes Google sign-in for a new user by directly associating their mobile number
+   * without requiring OTP verification.
+   */
+  async linkGoogle(rawMobile: string, linkToken: string) {
+    const mobile = normalizeMobile(rawMobile);
+    const p: any = await this.jwt.verifyAsync(linkToken).catch(() => null);
+    if (!p || p.kind !== 'google_link') throw E.bad('LINK_EXPIRED', 'Google sign-in session expired. Please sign in with Google again.');
+    const google = { sub: p.gsub, email: p.email, name: p.name };
+
+    const userId = await this.db.tx(async (c) => {
+      const u = (await c.query(
+        `INSERT INTO users (mobile, google_sub, email, name) VALUES ($1, $2, $3, $4)
+         ON CONFLICT (mobile) DO UPDATE SET
+           google_sub = COALESCE(users.google_sub, EXCLUDED.google_sub),
+           email      = COALESCE(users.email, EXCLUDED.email),
+           name       = COALESCE(users.name, EXCLUDED.name)
+         RETURNING id`,
+        [mobile, google.sub ?? null, google.email ?? null, google.name ?? null],
+      )).rows[0];
+      return u.id as number;
+    });
+    return this.session(userId);
   }
 
   /** Everything the app needs to show the role switch after login. */

@@ -71,7 +71,7 @@ class _ShopSignupScreenState extends State<ShopSignupScreen> {
       final p = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.best, timeLimit: const Duration(seconds: 25));
       setState(() => _pos = p);
       try {
-        final placemarks = await placemarkFromCoordinates(p.latitude, p.longitude);
+        final placemarks = await Geocoding().placemarkFromCoordinates(p.latitude, p.longitude);
         final m = placemarks.firstOrNull;
         if (m != null) {
           final detectedCity = (m.locality?.isNotEmpty == true ? m.locality : m.subAdministrativeArea) ?? '';

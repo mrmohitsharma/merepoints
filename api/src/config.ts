@@ -7,6 +7,8 @@ export const config = {
   otpSecret: process.env.OTP_SECRET ?? 'dev-otp-secret-change-me',
   /** Return OTP codes in API responses. Never true in production. */
   otpDevEcho: process.env.OTP_DEV_ECHO !== 'false' && process.env.NODE_ENV !== 'production',
+  /** Google OAuth Client IDs (comma separated for web, android, ios) */
+  googleClientId: process.env.GOOGLE_CLIENT_ID ?? '',
   /** Business timezone for "today" in limits and daily stats. */
   timezone: 'Asia/Kolkata',
   qrWindowSeconds: 60,

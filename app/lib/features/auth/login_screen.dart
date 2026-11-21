@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api.dart';
@@ -30,9 +31,38 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _google() async {
-    // Wire google_sign_in here: get idToken, POST auth/google. If the response has needsMobile,
-    // continue with mobile OTP and pass linkToken to auth/verify.
-    throw ApiException(400, 'GOOGLE_SOON', 'Google sign-in will be switched on soon. Please use your mobile number.');
+    try {
+      final googleSignIn = GoogleSignIn(scopes: ['email', 'profile']);
+      final account = await googleSignIn.signIn();
+      if (account == null) return; // User cancelled
+      final auth = await account.authentication;
+      final idToken = auth.idToken;
+      if (idToken == null) {
+        throw ApiException(400, 'GOOGLE_ERROR', 'Google sign-in token could not be obtained');
+      }
+      if (!mounted) return;
+      final api = context.read<ApiClient>();
+      final session = context.read<Session>();
+      final r = await api.post('auth/google', {'idToken': idToken}) as Map<String, dynamic>;
+      if (!mounted) return;
+      if (r['needsMobile'] == true) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => LinkMobileScreen(
+              linkToken: r['linkToken'] as String,
+              email: r['email'] as String?,
+              name: r['name'] as String?,
+            ),
+          ),
+        );
+      } else {
+        await session.signedIn(r);
+        if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+      }
+    } catch (e) {
+      if (mounted) showError(context, e);
+    }
   }
 
   @override
@@ -78,10 +108,71 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
+class LinkMobileScreen extends StatefulWidget {
+  const LinkMobileScreen({super.key, required this.linkToken, this.email, this.name});
+  final String linkToken;
+  final String? email;
+  final String? name;
+
+  @override
+  State<LinkMobileScreen> createState() => _LinkMobileScreenState();
+}
+
+class _LinkMobileScreenState extends State<LinkMobileScreen> {
+  final _mobile = TextEditingController();
+
+  Future<void> _sendOtp() async {
+    final m = _mobile.text.replaceAll(RegExp(r'\D'), '');
+    if (m.length != 10) throw ApiException(400, 'BAD_MOBILE', 'Enter your 10-digit mobile number');
+    final r = await context.read<ApiClient>().post('auth/otp', {'mobile': m}) as Map<String, dynamic>;
+    if (!mounted) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => OtpScreen(
+          mobile: m,
+          devCode: r['devCode'] as String?,
+          linkToken: widget.linkToken,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Link Mobile Number')),
+      backgroundColor: Colors.white,
+      body: ListView(padding: const EdgeInsets.all(24), children: [
+        const Text('One quick step', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        Text(
+          widget.email != null
+              ? 'Signed in as ${widget.email}. Link your 10-digit mobile number to access your points and shop.'
+              : 'Link your 10-digit mobile number to access your points and shop.',
+          style: const TextStyle(fontSize: 15, color: VP.muted, height: 1.4),
+        ),
+        const SizedBox(height: 24),
+        TextField(
+          controller: _mobile,
+          autofocus: true,
+          keyboardType: TextInputType.phone,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
+          style: const TextStyle(fontSize: 21),
+          decoration: const InputDecoration(prefixText: '+91  ', hintText: '98765 43210'),
+        ),
+        const SizedBox(height: 20),
+        BusyButton(label: 'Get OTP to link mobile', onPressed: _sendOtp),
+      ]),
+    );
+  }
+}
+
 class OtpScreen extends StatefulWidget {
-  const OtpScreen({super.key, required this.mobile, this.devCode});
+  const OtpScreen({super.key, required this.mobile, this.devCode, this.linkToken});
   final String mobile;
   final String? devCode;
+  final String? linkToken;
   @override
   State<OtpScreen> createState() => _OtpScreenState();
 }
@@ -117,7 +208,11 @@ class _OtpScreenState extends State<OtpScreen> {
     if (_code.text.length != 6) throw ApiException(400, 'OTP', 'Enter the 6-digit OTP');
     final api = context.read<ApiClient>();
     final session = context.read<Session>();
-    final r = await api.post('auth/verify', {'mobile': widget.mobile, 'code': _code.text}) as Map<String, dynamic>;
+    final payload = <String, dynamic>{'mobile': widget.mobile, 'code': _code.text};
+    if (widget.linkToken != null) {
+      payload['linkToken'] = widget.linkToken;
+    }
+    final r = await api.post('auth/verify', payload) as Map<String, dynamic>;
     await session.signedIn(r);
     if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
   }
@@ -160,7 +255,10 @@ class _OtpScreenState extends State<OtpScreen> {
                 ),
         ]),
         const SizedBox(height: 24),
-        BusyButton(label: context.t('verify'), onPressed: _verify),
+        BusyButton(
+          label: widget.linkToken != null ? 'Verify & Link Google Account' : context.t('verify'),
+          onPressed: _verify,
+        ),
       ]),
     );
   }

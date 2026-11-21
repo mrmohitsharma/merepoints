@@ -22,6 +22,7 @@ dependencies:
   share_plus: ^10.1.4           # share CSV reports
   intl: any                     # version pinned by flutter_localizations
   image_picker: ^1.1.2          # product / ad photos (camera or gallery)
+  google_sign_in: ^6.2.2        # Google Sign-In on Android & iOS
 
 dev_dependencies:
   flutter_test:

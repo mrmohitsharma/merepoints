@@ -20,6 +20,7 @@ services:
       ADMIN_BOOTSTRAP_NAME: Mohit Sharma
       ADMIN_BOOTSTRAP_PASSWORD: Merepoints-admin-2026
       GOOGLE_CLIENT_ID: 89808930472-sid3pb9b3h69s8tqflq28bcfijg4sn54.apps.googleusercontent.com,89808930472-r2m8tr72c0qh5bqqbc8d0jecfutclriv.apps.googleusercontent.com
+      GOOGLE_CLIENT_IDS: 89808930472-sid3pb9b3h69s8tqflq28bcfijg4sn54.apps.googleusercontent.com,89808930472-r2m8tr72c0qh5bqqbc8d0jecfutclriv.apps.googleusercontent.com
     ports: ['3000:3000']
     depends_on: { db: { condition: service_healthy } }
   web:

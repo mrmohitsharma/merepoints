@@ -29,7 +29,9 @@ export const googleVerifier = async (idToken: string): Promise<{ sub: string; em
 
   if (config.googleClientId) {
     const allowed = config.googleClientId.split(',').map((s) => s.trim()).filter(Boolean);
-    if (allowed.length && !allowed.includes(data.aud)) {
+    const matchesAud = allowed.includes(data.aud);
+    const matchesAzp = data.azp ? allowed.includes(data.azp) : false;
+    if (allowed.length && !matchesAud && !matchesAzp) {
       throw E.unauth('Google ID token audience mismatch');
     }
   }

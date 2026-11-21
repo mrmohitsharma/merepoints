@@ -29,9 +29,12 @@ export class UploadsController {
   }
 
   /** Local development storage (S3 replaces both of these in production). */
-  @Public() @Put('uploads/local/:key')
-  putLocal(@Param('key') key: string, @Query() q: any, @Req() req: Request & { rawBody?: Buffer }, @Headers('content-type') ct?: string) {
-    return this.uploads.saveLocal(decodeURIComponent(key), q, req.rawBody ?? (Buffer.isBuffer(req.body) ? req.body : undefined), ct);
+  @Public() @Put(['uploads/local/*', 'uploads/local/:key'])
+  putLocal(@Req() req: Request & { rawBody?: Buffer }, @Query() q: any, @Headers('content-type') ct?: string) {
+    const key = req.path.replace(/^.*?\/uploads\/local\//, '');
+    let safeKey = key;
+    try { safeKey = decodeURIComponent(key); } catch {}
+    return this.uploads.saveLocal(safeKey, q, req.rawBody ?? (Buffer.isBuffer(req.body) ? req.body : undefined), ct);
   }
 
   @Public() @Get('files/*')

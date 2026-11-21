@@ -15,6 +15,7 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY migrations ./migrations
 COPY package.json ./
+RUN mkdir -p /app/uploads && chown -R node:node /app
 USER node
 EXPOSE 8080
 # Apply new migrations (safe with several servers: they take a lock), then start.

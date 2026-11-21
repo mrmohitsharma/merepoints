@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 
 /// Base URL comes from `--dart-define=API_URL=https://api.merepoints.in/v1`.
 /// Android emulator reaches the host machine at 10.0.2.2.
-const String kApiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:3000/v1');
+const String kApiUrl = String.fromEnvironment('API_URL', defaultValue: 'https://merepoints.com/v1');
 
 /// Every API error carries a stable [code] (e.g. DUPLICATE_INVOICE) the UI can switch on,
 /// and a human [message] already written for shop owners and customers.

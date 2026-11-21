@@ -80,6 +80,6 @@ class _Splash extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.white,
-        body: Center(child: Image.asset('assets/brand/logo.png', width: 230, semanticLabel: 'Mere Points')),
+        body: Center(child: Image.asset('assets/brand/logo.png', width: 280, semanticLabel: 'Mere Points')),
       );
 }

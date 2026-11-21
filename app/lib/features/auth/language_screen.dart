@@ -50,7 +50,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
           Expanded(
             child: ListView(padding: const EdgeInsets.all(20), children: [
               const SizedBox(height: 24),
-              Center(child: Image.asset('assets/brand/logo.png', width: 210, semanticLabel: 'Mere Points')),
+              Center(child: Image.asset('assets/brand/logo.png', width: 260, semanticLabel: 'Mere Points')),
               const SizedBox(height: 14),
               const Center(child: Text('Choose your language · अपनी भाषा चुनें', style: TextStyle(fontSize: 17, color: Color(0xFF3C4856)))),
               const SizedBox(height: 20),

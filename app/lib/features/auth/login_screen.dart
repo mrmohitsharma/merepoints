@@ -100,6 +100,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final lang = context.watch<Session>().language;
     final linking = widget.linkToken != null;
     return Scaffold(
       backgroundColor: VP.blue,
@@ -116,7 +117,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(children: [
                   if (linking)
                     Align(alignment: Alignment.centerLeft, child: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: Colors.white))),
-                  Image.asset('assets/brand/logo-light.png', height: 64, semanticLabel: 'Mere Points'),
+                  Image.asset('assets/brand/logo-light.png', height: 80, semanticLabel: 'Mere Points'),
                   const SizedBox(height: 14),
                   Text(
                     linking ? 'Hi${widget.googleName != null ? ', ${widget.googleName!.split(' ').first}' : ''}!' : 'Har bill pe points',
@@ -143,12 +144,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         Segmented(labels: const ['Mobile OTP', 'Email'], index: _tab, onChanged: (i) => setState(() => _tab = i)),
                         const SizedBox(height: 22),
                       ],
-                      if (linking || _tab == 0) ..._mobileForm() else ..._emailForm(),
+                      if (linking || _tab == 0) ..._mobileForm(lang) else ..._emailForm(),
                       if (!linking) ...[
                         const SizedBox(height: 20),
                         const Row(children: [Expanded(child: Divider()), Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: Text('or continue with', style: TextStyle(color: VP.muted, fontSize: 13))), Expanded(child: Divider())]),
                         const SizedBox(height: 16),
-                        _GoogleButton(label: context.t('google'), onPressed: _google),
+                        _GoogleButton(label: tr(lang, 'google'), onPressed: _google),
                       ],
                       const SizedBox(height: 22),
                       const Text('New here? Just continue, we will set you up.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF3C4856))),
@@ -166,8 +167,8 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  List<Widget> _mobileForm() => [
-        Text(context.t('mobile'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+  List<Widget> _mobileForm(String lang) => [
+        Text(tr(lang, 'mobile'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         TextField(
           controller: _mobile,
@@ -177,7 +178,7 @@ class _LoginScreenState extends State<LoginScreen> {
           decoration: const InputDecoration(prefixText: '+91  ', hintText: '98765 43210'),
         ),
         const SizedBox(height: 14),
-        BusyButton(label: context.t('get_otp'), onPressed: _getOtp),
+        BusyButton(label: tr(lang, 'get_otp'), onPressed: _getOtp),
       ];
 
   List<Widget> _emailForm() => [

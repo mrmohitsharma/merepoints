@@ -7,7 +7,7 @@ export function Logo({ light = false }: { light?: boolean }) {
     <Link href="/" className="flex items-center" aria-label={`${COMPANY.brand} home`}>
       {/* Logo files: public/brand/logo.png (light backgrounds), logo-light.png (dark backgrounds) */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={light ? '/brand/logo-light.png' : '/brand/logo.png'} alt={COMPANY.brand} width={160} height={38} className="h-9 w-auto md:h-10" />
+      <img src={light ? '/brand/logo-light.png' : '/brand/logo.png'} alt={COMPANY.brand} width={180} height={44} className="h-11 w-auto md:h-12" />
     </Link>
   );
 }

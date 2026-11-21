@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -69,6 +70,16 @@ class _ShopSignupScreenState extends State<ShopSignupScreen> {
       }
       final p = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.best, timeLimit: const Duration(seconds: 25));
       setState(() => _pos = p);
+      try {
+        final placemarks = await placemarkFromCoordinates(p.latitude, p.longitude);
+        final m = placemarks.firstOrNull;
+        if (m != null) {
+          final detectedCity = (m.locality?.isNotEmpty == true ? m.locality : m.subAdministrativeArea) ?? '';
+          if (detectedCity.isNotEmpty && _city.text.isEmpty) _city.text = detectedCity;
+          if (m.administrativeArea?.isNotEmpty == true && _state.text.isEmpty) _state.text = m.administrativeArea!;
+          if (RegExp(r'^\d{6}$').hasMatch(m.postalCode ?? '') && _pincode.text.isEmpty) _pincode.text = m.postalCode!;
+        }
+      } catch (_) {}
     } catch (e) {
       setState(() => _gpsError = '$e');
     } finally {

@@ -525,7 +525,7 @@ class _OtpScreenState extends State<OtpScreen> {
         ]),
         const SizedBox(height: 24),
         BusyButton(
-          label: widget.linkToken != null ? 'Verify & Link Google Account' : context.t('verify'),
+          label: widget.linkToken != null ? 'Verify & Link Gmail Account' : context.t('verify'),
           onPressed: _verify,
         ),
       ]),

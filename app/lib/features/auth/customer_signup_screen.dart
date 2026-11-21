@@ -32,6 +32,16 @@ class _CustomerSignupScreenState extends State<CustomerSignupScreen> {
   double? _lat, _lng;
 
   @override
+  void initState() {
+    super.initState();
+    final sCity = context.read<Session>().city;
+    if (sCity != null && sCity.isNotEmpty) {
+      _city.text = sCity;
+    }
+    _locate();
+  }
+
+  @override
   void dispose() {
     _name.dispose();
     _city.dispose();

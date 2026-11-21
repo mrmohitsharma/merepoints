@@ -174,7 +174,7 @@ export class AuthService {
 
   async me(userId: number) {
     const u = await this.db.one(
-      `SELECT u.id, u.mobile, u.name, u.email, u.is_super_admin, c.user_id IS NOT NULL AS is_customer, c.language
+      `SELECT u.id, u.mobile, u.name, u.email, u.is_super_admin, c.user_id IS NOT NULL AS is_customer, c.language, c.city
          FROM users u LEFT JOIN customers c ON c.user_id = u.id WHERE u.id = $1`, [userId],
     );
     if (!u) throw E.unauth();
@@ -184,7 +184,7 @@ export class AuthService {
         WHERE m.user_id = $1 AND m.active ORDER BY m.role, s.name`, [userId],
     );
     return {
-      user: { id: u.id, mobile: u.mobile, name: u.name, email: u.email, language: u.language ?? 'en' },
+      user: { id: u.id, mobile: u.mobile, name: u.name, email: u.email, language: u.language ?? 'en', city: u.city ?? null },
       roles: { customer: u.is_customer, superAdmin: u.is_super_admin, shops },
     };
   }

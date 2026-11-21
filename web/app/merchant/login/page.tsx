@@ -203,8 +203,8 @@ function Login() {
       : step === 'forgot'
       ? 'We SMS a code to the mobile number on your account.'
       : step === 'link_mobile'
-      ? `Signed in as ${googleUser?.email || 'Google User'}. Link your phone number to access your shop.`
-      : 'Owner or staff: log in with mobile OTP, email, or Google account.';
+      ? `Signed in as ${googleUser?.email || 'Gmail User'}. Link your phone number to access your shop.`
+      : 'Owner or staff: log in with mobile OTP, email, or Gmail.';
 
   return (
     <AuthLayout title={title} sub={sub}>
@@ -313,19 +313,29 @@ function Login() {
             </div>
           </div>
 
-          <div className="flex flex-col items-center justify-center">
-            <div ref={googleBtnRef} id="google-btn" className="flex justify-center" />
-            {!googleClientId && (
-              <button
-                type="button"
-                onClick={() => {
-                  setErr('To enable Google Sign-In, please set NEXT_PUBLIC_GOOGLE_CLIENT_ID in your configuration.');
-                }}
-                className="flex w-full items-center justify-center gap-2 rounded-lg border border-line bg-white px-4 py-2.5 text-sm font-medium text-foreground hover:bg-page transition-colors shadow-sm"
-              >
-                <GoogleIcon />
-                Sign in with Google
-              </button>
+          <div className="relative flex flex-col items-center justify-center">
+            <button
+              type="button"
+              onClick={() => {
+                if (!googleClientId) {
+                  setErr('To enable Gmail login, please set NEXT_PUBLIC_GOOGLE_CLIENT_ID in your configuration.');
+                  return;
+                }
+                if (typeof window !== 'undefined' && window.google) {
+                  window.google.accounts.id.prompt();
+                }
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-line bg-white px-4 py-2.5 text-sm font-medium text-foreground hover:bg-page transition-colors shadow-sm"
+            >
+              <GoogleIcon />
+              Login with Gmail
+            </button>
+            {googleClientId && (
+              <div
+                ref={googleBtnRef}
+                id="google-btn"
+                className="absolute inset-0 opacity-0 overflow-hidden cursor-pointer flex justify-center"
+              />
             )}
           </div>
         </div>
@@ -431,19 +441,29 @@ function Login() {
             </div>
           </div>
 
-          <div className="flex flex-col items-center justify-center">
-            <div ref={googleBtnRef} id="google-btn" className="flex justify-center" />
-            {!googleClientId && (
-              <button
-                type="button"
-                onClick={() => {
-                  setErr('To enable Google Sign-In, please set NEXT_PUBLIC_GOOGLE_CLIENT_ID in your configuration.');
-                }}
-                className="flex w-full items-center justify-center gap-2 rounded-lg border border-line bg-white px-4 py-2.5 text-sm font-medium text-foreground hover:bg-page transition-colors shadow-sm"
-              >
-                <GoogleIcon />
-                Sign in with Google
-              </button>
+          <div className="relative flex flex-col items-center justify-center">
+            <button
+              type="button"
+              onClick={() => {
+                if (!googleClientId) {
+                  setErr('To enable Gmail login, please set NEXT_PUBLIC_GOOGLE_CLIENT_ID in your configuration.');
+                  return;
+                }
+                if (typeof window !== 'undefined' && window.google) {
+                  window.google.accounts.id.prompt();
+                }
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-line bg-white px-4 py-2.5 text-sm font-medium text-foreground hover:bg-page transition-colors shadow-sm"
+            >
+              <GoogleIcon />
+              Login with Gmail
+            </button>
+            {googleClientId && (
+              <div
+                ref={googleBtnRef}
+                id="google-btn"
+                className="absolute inset-0 opacity-0 overflow-hidden cursor-pointer flex justify-center"
+              />
             )}
           </div>
         </div>
@@ -514,7 +534,7 @@ function Login() {
           </Field>
           {err && <p className="text-sm text-bad">{err}</p>}
           <Button className="w-full" size="lg" busy={busy} disabled={code.length !== 6}>
-            {linkToken ? 'Verify & Link Google Account' : 'Log in'}
+            {linkToken ? 'Verify & Link Gmail Account' : 'Log in'}
           </Button>
           <div className="flex justify-between text-sm">
             <button

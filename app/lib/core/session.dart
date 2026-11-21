@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:geocoding/geocoding.dart';
+import 'package:geolocator/geolocator.dart';
 
 import 'api.dart';
 
@@ -54,6 +56,7 @@ class Session extends ChangeNotifier {
   int? userId;
   String? mobile;
   String? name;
+  String? city;
   bool isCustomer = false;
   bool isSuperAdmin = false;
   List<ShopRole> shops = [];
@@ -67,6 +70,7 @@ class Session extends ChangeNotifier {
       language = lang;
       languageChosen = true;
     }
+    city = await _store.read(key: 'city');
     final token = await _store.read(key: 'token');
     if (token == null) {
       state = SessionState.signedOut;
@@ -101,6 +105,43 @@ class Session extends ChangeNotifier {
     await _store.write(key: 'token', value: api.token);
     _apply(data);
     await _pickRole();
+    // Auto-detect city upon login in background
+    autoDetectCity();
+  }
+
+  /// Automatically detects the user's city via GPS reverse geocoding on login
+  Future<String?> autoDetectCity() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) return null;
+      var p = await Geolocator.checkPermission();
+      if (p == LocationPermission.denied) {
+        p = await Geolocator.requestPermission();
+      }
+      if (p == LocationPermission.denied || p == LocationPermission.deniedForever) {
+        return null;
+      }
+      final pos = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.medium,
+        timeLimit: const Duration(seconds: 10),
+      );
+      final placemarks = await placemarkFromCoordinates(pos.latitude, pos.longitude);
+      final m = placemarks.firstOrNull;
+      if (m != null) {
+        final detected = (m.locality?.isNotEmpty == true ? m.locality : m.subAdministrativeArea) ?? '';
+        if (detected.isNotEmpty) {
+          city = detected;
+          await _store.write(key: 'city', value: detected);
+          if (isCustomer) {
+            await api.patch('me/customer', {'city': detected}).catchError((_) {});
+          }
+          notifyListeners();
+          return detected;
+        }
+      }
+    } catch (_) {
+      // Best-effort auto-detection; does not block session
+    }
+    return null;
   }
 
   Future<void> refresh() async {
@@ -115,6 +156,7 @@ class Session extends ChangeNotifier {
     userId = u['id'] as int;
     mobile = u['mobile'] as String?;
     name = u['name'] as String?;
+    if (u['city'] != null) city = u['city'] as String?;
     isCustomer = r['customer'] == true;
     isSuperAdmin = r['superAdmin'] == true;
     shops = (r['shops'] as List).map((e) => ShopRole.fromJson(e as Map<String, dynamic>)).toList();
@@ -154,9 +196,11 @@ class Session extends ChangeNotifier {
   Future<void> signOut() async {
     await _store.delete(key: 'token');
     await _store.delete(key: 'role');
+    await _store.delete(key: 'city');
     api.token = null;
     api.shopId = null;
     userId = null;
+    city = null;
     shops = [];
     isCustomer = false;
     active = null;

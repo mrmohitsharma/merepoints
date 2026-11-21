@@ -115,7 +115,7 @@ class _LoginScreenState extends State<LoginScreen> {
               SizedBox(
                 width: double.infinity,
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(24, MediaQuery.of(context).padding.top + (linking ? 16 : 28), 24, 24),
+                  padding: EdgeInsets.fromLTRB(20, MediaQuery.of(context).padding.top + (linking ? 10 : 18), 20, 16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
@@ -124,22 +124,22 @@ class _LoginScreenState extends State<LoginScreen> {
                       Center(
                         child: Image.asset(
                           'assets/brand/logo-light.png',
-                          height: 76,
+                          height: 68,
                           fit: BoxFit.contain,
                           semanticLabel: 'Mere Points',
                         ),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 10),
                       Text(
                         linking ? 'Hi${widget.googleName != null ? ', ${widget.googleName!.split(' ').first}' : ''}!' : 'Har bill pe points',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.3),
+                        style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.3),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
                       Text(
-                        linking ? 'Verify your mobile number once to finish.' : 'Shops reward regular customers.\nCollect points at every shop.',
+                        linking ? 'Verify your mobile number once to finish.' : 'Shops reward regular customers · Collect points',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: Color(0xFFD5E3F2), fontSize: 15, height: 1.35),
+                        style: const TextStyle(color: Color(0xFFD5E3F2), fontSize: 14, height: 1.3),
                       ),
                     ],
                   ),

@@ -112,25 +112,38 @@ class _LoginScreenState extends State<LoginScreen> {
             child: IntrinsicHeight(
              child: Column(children: [
               // Brand block: logo centred, then a short line. Sits on the app colour; the form is a white sheet below.
-              Padding(
-                padding: EdgeInsets.fromLTRB(28, MediaQuery.of(context).padding.top + (linking ? 16 : 34), 28, 28),
-                child: Column(children: [
-                  if (linking)
-                    Align(alignment: Alignment.centerLeft, child: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: Colors.white))),
-                  Image.asset('assets/brand/logo-light.png', height: 80, semanticLabel: 'Mere Points'),
-                  const SizedBox(height: 14),
-                  Text(
-                    linking ? 'Hi${widget.googleName != null ? ', ${widget.googleName!.split(' ').first}' : ''}!' : 'Har bill pe points',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800),
+              SizedBox(
+                width: double.infinity,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(24, MediaQuery.of(context).padding.top + (linking ? 16 : 28), 24, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      if (linking)
+                        Align(alignment: Alignment.centerLeft, child: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: Colors.white))),
+                      Center(
+                        child: Image.asset(
+                          'assets/brand/logo-light.png',
+                          height: 76,
+                          fit: BoxFit.contain,
+                          semanticLabel: 'Mere Points',
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        linking ? 'Hi${widget.googleName != null ? ', ${widget.googleName!.split(' ').first}' : ''}!' : 'Har bill pe points',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.3),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        linking ? 'Verify your mobile number once to finish.' : 'Shops reward regular customers.\nCollect points at every shop.',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Color(0xFFD5E3F2), fontSize: 15, height: 1.35),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    linking ? 'Verify your mobile number once to finish.' : 'Shops reward regular customers.\nCollect points at every shop.',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Color(0xFFD5E3F2), fontSize: 15, height: 1.4),
-                  ),
-                ]),
+                ),
               ),
               Expanded(
                 child: Container(

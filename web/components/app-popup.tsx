@@ -5,24 +5,6 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Check, Download, ShieldCheck, Smartphone, Sparkles, X } from 'lucide-react';
 import { COMPANY } from '@/lib/company';
 
-export function HeaderDownloadButton() {
-  if (!COMPANY.apkUrl || COMPANY.playStoreUrl) return null;
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('open-app-download'));
-        }
-      }}
-      className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-forest/20 bg-white px-3 text-[14px] font-bold text-forest shadow-sm transition hover:bg-forest-50"
-    >
-      <Download size={15} className="text-forest" />
-      <span className="hidden sm:inline">Download</span> APK
-    </button>
-  );
-}
-
 export function AppDownloadPopup() {
   const [isOpen, setIsOpen] = useState(false);
   const [isDismissed, setIsDismissed] = useState(true); // default true to avoid SSR flash

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Download } from 'lucide-react';
 import { COMPANY } from '@/lib/company';
-import { AppDownloadPopup, HeaderDownloadButton } from '@/components/app-popup';
+import { AppDownloadPopup } from '@/components/app-popup';
 
 export function Logo({ light = false }: { light?: boolean }) {
   return (
@@ -30,7 +30,6 @@ export function SiteHeader() {
             <Link href="/#sawaal" className="hover:text-forest">Sawaal</Link>
           </nav>
           <div className="flex items-center gap-2">
-            <HeaderDownloadButton />
             <Link href="/merchant/login/" className="hidden h-10 items-center rounded-lg px-3 text-[15px] font-bold text-forest hover:bg-forest-50 sm:inline-flex">Shop login</Link>
             <Link href="/get-started/" className="inline-flex h-10 items-center rounded-lg bg-forest px-4 text-[15px] font-bold text-white hover:bg-forest-dark">Register karein</Link>
           </div>

@@ -19,9 +19,14 @@ services:
       ADMIN_BOOTSTRAP_USERNAME: mohit
       ADMIN_BOOTSTRAP_NAME: Mohit Sharma
       ADMIN_BOOTSTRAP_PASSWORD: Merepoints-admin-2026
+      GOOGLE_CLIENT_ID: 89808930472-sid3pb9b3h69s8tqflq28bcfijg4sn54.apps.googleusercontent.com
     ports: ['3000:3000']
     depends_on: { db: { condition: service_healthy } }
   web:
-    build: { context: ./web, args: { NEXT_PUBLIC_API_URL: 'http://localhost:3000/v1' } }
+    build:
+      context: ./web
+      args:
+        NEXT_PUBLIC_API_URL: 'http://localhost:3000/v1'
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: '89808930472-sid3pb9b3h69s8tqflq28bcfijg4sn54.apps.googleusercontent.com'
     ports: ['3001:80']
 volumes: { dbdata: {} }

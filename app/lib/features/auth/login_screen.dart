@@ -32,7 +32,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _google() async {
     try {
-      final googleSignIn = GoogleSignIn(scopes: ['email', 'profile']);
+      final googleSignIn = GoogleSignIn(
+        scopes: ['email', 'profile'],
+        serverClientId: '89808930472-sid3pb9b3h69s8tqflq28bcfijg4sn54.apps.googleusercontent.com',
+      );
       final account = await googleSignIn.signIn();
       if (account == null) return; // User cancelled
       final auth = await account.authentication;

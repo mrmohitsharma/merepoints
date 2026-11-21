@@ -17,7 +17,6 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  bool _smsOnEarn = true;
 
   Future<void> _edit(String field, String label, {String? initial, String? hint}) async {
     final c = TextEditingController(text: initial ?? '');
@@ -95,21 +94,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 }
               }
             }),
-            SwitchListTile(
-              secondary: const Icon(Icons.sms_outlined, color: VP.blue),
-              title: const Text('SMS when points are added', style: TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: const Text('Recommended, so you can spot mistakes'),
-              value: _smsOnEarn,
-              onChanged: (v) async {
-                setState(() => _smsOnEarn = v);
-                try {
-                  await context.read<ApiClient>().patch('me/customer', {'smsOnEarn': v});
-                } catch (e) {
-                  if (context.mounted) showError(context, e);
-                  if (mounted) setState(() => _smsOnEarn = !v);
-                }
-              },
-            ),
           ]),
         ),
         const SizedBox(height: 12),

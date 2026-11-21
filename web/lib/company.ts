@@ -15,6 +15,7 @@ export const COMPANY = {
   updated: '19 November 2026',
   playStoreUrl: null as string | null,
   appStoreUrl: null as string | null,
+  apkUrl: '/merepoints.apk',
 };
 
 /** True while any required legal detail is still a placeholder. */

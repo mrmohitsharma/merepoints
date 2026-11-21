@@ -2,10 +2,11 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import {
-  Armchair, BadgeCheck, BarChart3, BrickWall, Building2, Check, DraftingCompass, Flame, Gift, Grid3x3, HandCoins, Hammer, HardHat,
+  Armchair, BadgeCheck, BarChart3, BrickWall, Building2, Check, Download, DraftingCompass, Flame, Gift, Grid3x3, HandCoins, Hammer, HardHat,
   Languages, Layers, Megaphone, MessageSquareText, PaintRoller, QrCode, ShieldCheck, Smartphone, Sparkles, Store, Trophy, Users, Wrench, Zap,
 } from 'lucide-react';
 import { SiteFooter, SiteHeader } from '@/components/site';
+import { COMPANY } from '@/lib/company';
 import { Pricing } from '@/components/site-pricing';
 import { AudienceTabs, CountUp, PointsCalculator, Reveal } from '@/components/site-motion';
 import { CardIncome, CardRespect, CardShop, Rangoli } from '@/components/site-art';
@@ -96,6 +97,15 @@ export default function Home() {
             </Reveal>
             <Reveal delay={300} className="mt-8 flex flex-wrap gap-3">
               <Link href="/get-started/" className="inline-flex h-13 items-center rounded-xl bg-forest px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-forest/25 transition hover:-translate-y-0.5 hover:bg-forest-dark">Apni dukaan register karein</Link>
+              {COMPANY.apkUrl && !COMPANY.playStoreUrl && (
+                <a
+                  href={COMPANY.apkUrl}
+                  download
+                  className="inline-flex h-13 items-center gap-2 rounded-xl bg-forest-dark px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-forest/25 transition hover:-translate-y-0.5 hover:bg-forest"
+                >
+                  <Download size={18} className="text-haldi" /> Download App (APK)
+                </a>
+              )}
               <a href="#kaise" className="inline-flex items-center rounded-xl bg-white px-6 py-3.5 text-base font-bold text-forest ring-1 ring-forest/20 transition hover:ring-forest/50">Kaise kaam karta hai</a>
             </Reveal>
             <Reveal delay={400} className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-soil/60">
@@ -281,6 +291,15 @@ export default function Home() {
           </Reveal>
           <Reveal delay={150} className="flex flex-wrap gap-3">
             <Link href="/get-started/" className="inline-flex items-center rounded-xl bg-haldi px-6 py-3.5 text-base font-black text-forest-dark shadow-lg shadow-black/20 transition hover:-translate-y-0.5">Apni dukaan register karein</Link>
+            {COMPANY.apkUrl && !COMPANY.playStoreUrl && (
+              <a
+                href={COMPANY.apkUrl}
+                download
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-base font-bold text-forest shadow-md transition hover:bg-white/90"
+              >
+                <Download size={18} /> Download Android APK
+              </a>
+            )}
             <Link href="/contact/" className="inline-flex items-center rounded-xl px-6 py-3.5 text-base font-bold text-white ring-1 ring-white/30 hover:bg-white/10">Humse baat karein</Link>
           </Reveal>
         </div>

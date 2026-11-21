@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { MapPin, ShieldCheck, Smartphone, Store } from 'lucide-react';
+import { Download, MapPin, ShieldCheck, Smartphone, Store } from 'lucide-react';
 import { SiteFooter, SiteHeader } from '@/components/site';
 import { COMPANY } from '@/lib/company';
 
@@ -28,10 +28,28 @@ export default function GetStarted() {
           ))}
         </ol>
         <div className="mt-10 flex flex-wrap gap-3">
-          {COMPANY.playStoreUrl ? <a href={COMPANY.playStoreUrl} className="inline-flex h-12 items-center rounded-xl bg-ink px-6 font-semibold text-white">Get it on Google Play</a> : <span className="inline-flex h-12 items-center rounded-xl bg-ink/80 px-6 font-semibold text-white">Android app: coming soon</span>}
-          {COMPANY.appStoreUrl ? <a href={COMPANY.appStoreUrl} className="inline-flex h-12 items-center rounded-xl bg-ink px-6 font-semibold text-white">Download on the App Store</a> : <span className="inline-flex h-12 items-center rounded-xl bg-ink/80 px-6 font-semibold text-white">iPhone app: coming soon</span>}
+          {COMPANY.playStoreUrl ? (
+            <a href={COMPANY.playStoreUrl} className="inline-flex h-12 items-center rounded-xl bg-ink px-6 font-semibold text-white">Get it on Google Play</a>
+          ) : COMPANY.apkUrl ? (
+            <a href={COMPANY.apkUrl} download className="inline-flex h-12 items-center gap-2 rounded-xl bg-forest px-6 font-bold text-white shadow-md transition hover:bg-forest-dark">
+              <Download size={20} className="text-haldi" /> Download Android App (APK)
+            </a>
+          ) : (
+            <span className="inline-flex h-12 items-center rounded-xl bg-ink/80 px-6 font-semibold text-white">Android app: coming soon</span>
+          )}
+          {COMPANY.appStoreUrl ? (
+            <a href={COMPANY.appStoreUrl} className="inline-flex h-12 items-center rounded-xl bg-ink px-6 font-semibold text-white">Download on the App Store</a>
+          ) : (
+            <span className="inline-flex h-12 items-center rounded-xl bg-ink/80 px-6 font-semibold text-white">iPhone app: coming soon</span>
+          )}
           <Link href="/merchant/login/" className="inline-flex h-12 items-center rounded-xl px-6 font-semibold text-forest ring-1 ring-forest/20 bg-white hover:ring-forest/50">Already registered? Shop login</Link>
         </div>
+        {COMPANY.apkUrl && !COMPANY.playStoreUrl && (
+          <p className="mt-3 flex items-center gap-2 text-sm font-medium text-forest">
+            <span className="inline-block h-2 w-2 rounded-full bg-forest animate-pulse" />
+            Play Store approval is in progress. Install the Android app right now using the direct APK download above.
+          </p>
+        )}
         <p className="mt-8 text-muted">Want us to help you set up, or have several shops? Write to <a className="font-semibold text-forest" href={`mailto:${COMPANY.supportEmail}?subject=Mere Points shop setup`}>{COMPANY.supportEmail}</a>.</p>
       </main>
       <SiteFooter />

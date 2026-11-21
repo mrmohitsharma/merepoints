@@ -594,6 +594,13 @@ function Login() {
           ))}
         </div>
       )}
+
+      <p className="mt-8 text-center text-xs text-muted">
+        Using mobile at the counter?{' '}
+        <a href="/merepoints.apk" download className="font-semibold text-brand underline hover:text-brand-dark">
+          Download Android APK
+        </a>
+      </p>
     </AuthLayout>
   );
 }

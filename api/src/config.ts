@@ -18,15 +18,22 @@ export const config = {
   maxGpsAccuracyM: 100,
   /** Google OAuth client IDs (web + Android + iOS), comma separated. Needed for Google sign-in. */
   googleClientIds: (process.env.GOOGLE_CLIENT_IDS || process.env.GOOGLE_CLIENT_ID || '').split(',').map((s) => s.trim()).filter(Boolean),
+  /** Firebase Cloud Messaging (phone push). Paste the service-account JSON (or leave empty: notifications still reach the in-app inbox). */
+  fcm: { serviceAccountJson: process.env.FCM_SERVICE_ACCOUNT_JSON ?? '' },
+  /** Notifications a shop may send per day (stops spamming Site Experts). */
+  notificationsPerDay: Number(process.env.NOTIFICATIONS_PER_DAY ?? 5),
   /** Wrong passwords before an account waits {lockMinutes} minutes. */
   loginMaxFails: 5,
   loginLockMinutes: 15,
-  /** Leave empty to run billing in test mode (no real money). */
-  razorpay: {
-    keyId: process.env.RAZORPAY_KEY_ID ?? '',
-    keySecret: process.env.RAZORPAY_KEY_SECRET ?? '',
-    webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET ?? '',
+  /** Cashfree Payments (shop packages, extra packs, ads). Leave empty to run billing in test mode (no real money). */
+  cashfree: {
+    appId: process.env.CASHFREE_APP_ID ?? '',
+    secretKey: process.env.CASHFREE_SECRET_KEY ?? '',
+    /** 'production' (api.cashfree.com) or 'sandbox' (sandbox.cashfree.com) */
+    env: (process.env.CASHFREE_ENV ?? 'production') as 'production' | 'sandbox',
   },
+  /** Who sells packages and extra packs: shown on receipts and in the app. */
+  seller: { name: process.env.SELLER_NAME ?? 'S. R Fairway Ventures', city: process.env.SELLER_CITY ?? 'Gurgaon', phone: process.env.SELLER_PHONE ?? '+919446603568' },
   /** This API's public address, used in links it hands out (local uploads). */
   publicApiUrl: process.env.PUBLIC_API_URL ?? `http://localhost:${process.env.PORT ?? 3000}/v1`,
   uploads: {

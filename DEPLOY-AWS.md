@@ -84,8 +84,8 @@ Limits: JPG/PNG/WebP, 2 MB. Keys look like `product/2026-11-19/u42-<random>.jpg`
 
 ## 5. Razorpay
 
-1. Razorpay Dashboard › Settings › API keys › generate **live** keys → `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` on App Runner.
-2. Webhooks › add `https://api.merepoints.in/v1/billing/razorpay/webhook`, events `payment.captured` and `order.paid`, set a secret → `RAZORPAY_WEBHOOK_SECRET`. The webhook catches payments where the owner closed the browser before returning.
+1. Cashfree Dashboard › Developers › API keys → `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY` on App Runner (`CASHFREE_ENV=production`; use `sandbox` with test keys).
+2. Developers › Webhooks › add `https://api.merepoints.in/v1/billing/cashfree/webhook`, event `Payment Success`. The webhook signs with your secret key, so no separate secret is needed. It catches payments where the owner closed the browser before returning.
 3. Prices are set in Super Admin › Plans & SMS packs. Shop ad prices: Super Admin › Home ads › Shop ad prices.
 4. Shop ad payments use the same keys and webhook. If an ad is rejected after payment, refund it from the Razorpay dashboard (the shop is told by SMS).
 
@@ -121,3 +121,14 @@ flutter build ipa --release --dart-define=API_URL=https://api.merepoints.in/v1  
 - [ ] SMS DLT templates approved and provider connected (includes `ad_approved` / `ad_rejected`)
 - [ ] Uploads bucket private, CloudFront `files.` domain working, `S3_BUCKET` set
 - [ ] CloudWatch alarm on App Runner 5xx errors and RDS CPU/free storage
+
+## Phone push notifications (Firebase, optional)
+
+Notifications always reach the in-app inbox. To also show them on the phone when the app is closed:
+
+1. Create a free project at console.firebase.google.com and add an Android app with id `com.merepoints.mere_points` (and an iOS app if you ship to iPhone; upload your APNs key under Project settings > Cloud Messaging).
+2. API: Project settings > Service accounts > Generate new private key. Put the whole JSON, on one line, in `FCM_SERVICE_ACCOUNT_JSON`.
+3. App: build with `--dart-define=FIREBASE_API_KEY=... --dart-define=FIREBASE_APP_ID=... --dart-define=FIREBASE_SENDER_ID=... --dart-define=FIREBASE_PROJECT_ID=...` (values are in Project settings > Your apps). No google-services.json file is needed.
+4. iPhone only: in Xcode, enable the Push Notifications capability and Background Modes > Remote notifications on the Runner target.
+
+Shops can send up to `NOTIFICATIONS_PER_DAY` (default 5) notifications a day.

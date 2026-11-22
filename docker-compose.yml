@@ -30,7 +30,7 @@ services:
     build:
       context: ./web
       args:
-        NEXT_PUBLIC_API_URL: 'http://localhost:3000/v1'
+        NEXT_PUBLIC_API_URL: '/v1'
         NEXT_PUBLIC_GOOGLE_CLIENT_ID: '89808930472-sid3pb9b3h69s8tqflq28bcfijg4sn54.apps.googleusercontent.com'
     ports: ['3001:80']
 volumes:

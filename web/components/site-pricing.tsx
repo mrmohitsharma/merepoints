@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Check } from 'lucide-react';
-import { API_URL } from '@/lib/api';
+import { API_URL, getApiUrl } from '@/lib/api';
 import { inr } from '@/lib/format';
 
 type Plan = { code: string; name: string; priceRupees: number; yearlyPriceRupees: number | null; free: boolean; featureKeys: string[]; limits: { notifications: number | null; products: number | null; offers: number | null; ads: number | null } };
@@ -19,7 +19,8 @@ const FALLBACK = {
 export function Pricing() {
   const [d, setD] = useState(FALLBACK);
   useEffect(() => {
-    fetch(`${API_URL}/shops/plans`).then((r) => (r.ok ? r.json() : null)).then((x) => x?.plans?.length && setD(x)).catch(() => undefined);
+    const base = getApiUrl();
+    fetch(`${base}/shops/plans`).then((r) => (r.ok ? r.json() : null)).then((x) => x?.plans?.length && setD(x)).catch(() => undefined);
   }, []);
   return (
     <>

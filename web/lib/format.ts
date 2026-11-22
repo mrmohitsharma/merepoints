@@ -56,7 +56,10 @@ export const PROFESSIONS: Record<string, string> = {
 };
 let professionsLoaded: Promise<void> | null = null;
 export function loadProfessions(apiUrl: string): Promise<void> {
-  professionsLoaded ??= fetch(`${apiUrl}/shops/professions`).then((r) => (r.ok ? r.json() : [])).then((list: { code: string; name: string }[]) => {
+  const base = (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1' && (apiUrl.includes('localhost') || apiUrl.includes('127.0.0.1')))
+    ? '/v1'
+    : (apiUrl || '/v1');
+  professionsLoaded ??= fetch(`${base}/shops/professions`).then((r) => (r.ok ? r.json() : [])).then((list: { code: string; name: string }[]) => {
     if (!Array.isArray(list) || !list.length) return;
     for (const k of Object.keys(PROFESSIONS)) delete PROFESSIONS[k];
     for (const p of list) PROFESSIONS[p.code] = p.name;

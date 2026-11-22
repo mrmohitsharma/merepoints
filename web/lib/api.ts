@@ -1,6 +1,19 @@
 'use client';
 
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/v1').replace(/\/$/, '');
+export function getApiUrl(): string {
+  if (typeof window !== 'undefined') {
+    if (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+      const env = process.env.NEXT_PUBLIC_API_URL;
+      if (!env || env.includes('localhost') || env.includes('127.0.0.1') || env.startsWith('/')) {
+        return '/v1';
+      }
+      return env.replace(/\/$/, '');
+    }
+  }
+  return (process.env.NEXT_PUBLIC_API_URL ?? '/v1').replace(/\/$/, '');
+}
+
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? '/v1').replace(/\/$/, '');
 
 export type Portal = 'merchant' | 'admin';
 
@@ -28,7 +41,8 @@ type Opts = { method?: string; body?: unknown; query?: Record<string, string | n
 
 async function request<T>(portal: Portal, path: string, o: Opts = {}): Promise<T> {
   const q = o.query ? Object.entries(o.query).filter(([, v]) => v !== undefined && v !== null && v !== '') : [];
-  const url = `${API_URL}/${path.replace(/^\//, '')}${q.length ? '?' + new URLSearchParams(q.map(([a, b]) => [a, String(b)])).toString() : ''}`;
+  const base = getApiUrl();
+  const url = `${base}/${path.replace(/^\//, '')}${q.length ? '?' + new URLSearchParams(q.map(([a, b]) => [a, String(b)])).toString() : ''}`;
   const token = session.token(portal);
   const shopId = portal === 'merchant' ? session.shopId() : null;
   let res: Response;

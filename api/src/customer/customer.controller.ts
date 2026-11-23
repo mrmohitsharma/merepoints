@@ -6,9 +6,36 @@ import { CustomerService } from './customer.service';
 import { RedeemService } from '../redeem/redeem.service';
 import { ProductsService } from '../products/products.service';
 import { AdsService } from '../ads/ads.service';
+import { Db } from '../db/db.service';
+import { ShopService } from '../shop/shop.service';
 
 /** Work type code; the list lives in the professions table (editable by Super Admin). */
 const profession = z.string().regex(/^[a-z][a-z0-9_]{1,29}$/);
+
+/** Download links the Invite button puts in the WhatsApp message. Set by Super Admin; same for everyone. Any signed-in person can read them. */
+@Controller('invite')
+export class InviteController {
+  constructor(private db: Db) {}
+
+  @Get('links')
+  async links() {
+    const rows = await this.db.many(`SELECT key, value #>> '{}' AS v FROM platform_settings WHERE key IN ('invite_android_url','invite_ios_url')`);
+    const m = Object.fromEntries(rows.map((r) => [r.key, r.v as string]));
+    return { androidUrl: m.invite_android_url || null, iosUrl: m.invite_ios_url || null };
+  }
+}
+
+/** What 1 point is worth by default, and whether shop owners may change it. Read by the shop sign-up and loyalty-rules screens. */
+@Controller('platform')
+export class PlatformController {
+  constructor(private shops: ShopService) {}
+
+  @Get('defaults')
+  async defaults() {
+    const p = await this.shops.platformPointValue();
+    return { pointValueRupees: p.rupees, pointValueLocked: p.locked };
+  }
+}
 
 @Controller('me')
 export class CustomerController {
@@ -40,6 +67,7 @@ export class CustomerController {
     return { ...home, ads: await this.ads.feedFor(u.id, loc.lat, loc.lng) };
   }
   @Get('qr') qr(@CurrentUser() u: AuthUser) { return this.customers.qr(u.id); }
+  @Get('rewards') rewards(@CurrentUser() u: AuthUser, @Query('limit') limit?: string, @Query('offset') offset?: string) { return this.customers.rewards(u.id, Number(limit) || 20, Number(offset) || 0); }
   @Get('earned') earned(@CurrentUser() u: AuthUser, @Query('after') after?: string) { return this.customers.earned(u.id, after === undefined || after === '' ? undefined : Number(after) || 0); }
 
   @Get('cards/:shopId')

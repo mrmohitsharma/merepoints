@@ -19,3 +19,6 @@ web/out/
 web/.env.local
 web/tsconfig.tsbuildinfo
 api/uploads/
+
+# Play store asset archive
+playstore_assets/*.zip

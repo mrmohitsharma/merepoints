@@ -46,6 +46,14 @@ void _android() {
     }
     return s;
   });
+  // Ensure application ID is set to com.merepoints.app
+  final appKts = File('android/app/build.gradle.kts');
+  if (appKts.existsSync()) {
+    var c = appKts.readAsStringSync();
+    c = c.replaceAll('applicationId = "com.merepoints.mere_points"', 'applicationId = "com.merepoints.app"');
+    c = c.replaceAll('namespace = "com.merepoints.mere_points"', 'namespace = "com.merepoints.app"');
+    appKts.writeAsStringSync(c);
+  }
   // Older plugins (e.g. geocoding_android) compile against an old Android API while newer AndroidX libraries need 34+.
   // Raise it for every plugin module so the release build passes the AAR metadata check.
   final kts = File('android/build.gradle.kts');

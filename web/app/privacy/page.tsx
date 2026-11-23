@@ -34,7 +34,7 @@ export default function Privacy() {
           <tr><td>Technical data</td><td>IP address, app version, device type, request logs, error reports, one-time password records (kept as a hash)</td><td>Your browser or device, automatically</td></tr>
         </tbody>
       </table>
-      <p><b>Camera and photos.</b> The shop app uses the camera to scan a Customer’s My QR code and to take product photos, and the photo library only when you choose a photo to upload. It does not read your contacts, messages or other files.</p>
+      <p><b>Camera, photos and contacts.</b> The shop app uses the camera to scan a Customer’s My QR code, take product photos and bill photos, and the photo library only when you choose a photo to upload. When using the Invite feature, the app can access your phone contacts with your permission to help suggest names and numbers; contacts are never uploaded to or stored on our servers.</p>
       <p><b>Cookies and local storage.</b> Our website and app store a sign-in token on your device so you stay logged in, and small preferences such as language and the selected shop. We use no advertising or third-party analytics cookies.</p>
 
       <H n={4}>How we use information</H>
@@ -57,14 +57,14 @@ export default function Privacy() {
       <p>We do not sell personal data. We share it only:</p>
       <ul>
         <li>with the Shops where you hold points, as described in section 5;</li>
-        <li>with service providers who work for us under contract and only on our instructions: Amazon Web Services (hosting and file storage), our SMS provider (to deliver messages), and Razorpay (Shop payments);</li>
+        <li>with service providers who work for us under contract and only on our instructions: Amazon Web Services (hosting and file storage), our SMS provider (to deliver messages), and payment gateways Cashfree and Razorpay (Shop payments and package purchases);</li>
         <li>when you ask us to, or when the law, a court or a government authority requires it;</li>
         <li>to protect the rights and safety of our users, the public or us, for example to stop fraud;</li>
         <li>if our business is merged or sold, with the new owner, who must keep protecting it as this policy says.</li>
       </ul>
 
       <H n={7}>Payments</H>
-      <p>Shop plan, SMS pack and banner payments are processed by Razorpay on its own secure checkout. You enter card, UPI or bank details with Razorpay, not with us, and we never receive or store them. Razorpay tells us the order number, amount and whether the payment succeeded. Payouts of points between a Shop and a Customer happen directly between them; we record only the method and any reference the Shop enters.</p>
+      <p>Shop plan, package, SMS pack and banner payments are processed by Cashfree and Razorpay on their own secure checkouts. You enter card, UPI or bank details with the payment gateway, not with us, and we never receive or store them. The gateway tells us the order number, amount and whether the payment succeeded. Payouts of points between a Shop and a Customer happen directly between them; we record only the method and any reference the Shop enters.</p>
 
       <H n={8}>How long we keep it</H>
       <ul>

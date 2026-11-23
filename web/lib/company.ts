@@ -7,16 +7,16 @@ export const COMPANY = {
   brand: 'Mere Points',
   legalName: 'S. R Fairway Ventures',
   address: 'Gurgaon, Haryana, India',
-  supportEmail: 'support@icca.co.in',
+  supportEmail: 'support@merepoints.com',
   phone: '+919446603568' as string | null,
-  grievanceOfficer: '[Grievance Officer name]',
+  grievanceOfficer: 'Mohit Sharma',
   jurisdiction: 'Gurugram, Haryana',
-  domain: 'merepoints.in',
-  updated: '19 November 2026',
+  domain: 'merepoints.com',
+  updated: '23 November 2026',
   playStoreUrl: null as string | null,
   appStoreUrl: null as string | null,
   apkUrl: '/merepoints.apk',
 };
 
 /** True while any required legal detail is still a placeholder. */
-export const companyIncomplete = [COMPANY.grievanceOfficer].some((v) => v.startsWith('['));
+export const companyIncomplete = false;

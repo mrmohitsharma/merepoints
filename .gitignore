@@ -22,3 +22,8 @@ api/uploads/
 
 # Play store asset archive
 playstore_assets/*.zip
+
+# Keystore & Signing
+*.jks
+*.keystore
+key.properties

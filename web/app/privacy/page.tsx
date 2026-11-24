@@ -35,7 +35,7 @@ export default function Privacy() {
         </tbody>
       </table>
       <p><b>Camera, photos and contacts.</b> The shop app uses the camera to scan a Customer’s My QR code, take product photos and bill photos, and the photo library only when you choose a photo to upload. When using the Invite feature, the app can access your phone contacts with your permission to help suggest names and numbers; contacts are never uploaded to or stored on our servers.</p>
-      <p><b>Cookies and local storage.</b> Our website and app store a sign-in token on your device so you stay logged in, and small preferences such as language and the selected shop. We use no advertising or third-party analytics cookies.</p>
+      <p><b>Cookies and analytics.</b> Our website and app store a sign-in token on your device so you stay logged in, and small preferences such as language and the selected shop. We use Google Tag Manager / Google Analytics and Meta Pixel to measure website visits and improve our services and advertisements.</p>
 
       <H n={4}>How we use information</H>
       <ul>

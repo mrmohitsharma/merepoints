@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -36,10 +35,8 @@ Future<void> showInviteSheet(BuildContext context, {required String senderName, 
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      child: _InviteSheet(senderName: senderName, shop: shop),
-    ),
+    useSafeArea: true,
+    builder: (_) => _InviteSheet(senderName: senderName, shop: shop),
   );
 }
 
@@ -73,9 +70,6 @@ class _InviteSheet extends StatefulWidget {
 class _InviteSheetState extends State<_InviteSheet> {
   bool _one = false;
   final _text = TextEditingController();
-  List<Contact> _contacts = [];
-  bool _contactsTried = false;
-  String? _picked; // number chosen from a suggestion
   bool _busy = false;
 
   @override
@@ -85,33 +79,21 @@ class _InviteSheetState extends State<_InviteSheet> {
   }
 
   Future<String?> _message() async {
-    final r = await context.read<ApiClient>().get('invite/links') as Map<String, dynamic>;
-    final a = r['androidUrl'] as String?;
-    final i = r['iosUrl'] as String?;
-    if ((a ?? '').isEmpty && (i ?? '').isEmpty) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The app download link is not set yet. Please try again later.')));
-      return null;
-    }
+    String? a;
+    String? i;
+    try {
+      final r = await context.read<ApiClient>().get('invite/links') as Map<String, dynamic>;
+      a = r['androidUrl'] as String?;
+      i = r['iosUrl'] as String?;
+    } catch (_) {}
+    a ??= 'https://merepoints.com/merepoints.apk';
     return inviteMessage(senderName: widget.senderName, androidUrl: a, iosUrl: i);
   }
 
-  Future<void> _loadContacts() async {
-    if (_contactsTried) return;
-    _contactsTried = true;
-    try {
-      if (await FlutterContacts.requestPermission(readonly: true)) {
-        final list = await FlutterContacts.getContacts(withProperties: true);
-        if (mounted) setState(() => _contacts = list.where((c) => c.phones.isNotEmpty).toList());
-      }
-    } catch (_) {
-      // No permission or no contacts app: typing a number still works.
-    }
-  }
-
   Future<void> _sendOne() async {
-    final number = cleanMobile(_picked ?? _text.text);
+    final number = cleanMobile(_text.text);
     if (number == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter a 10 digit mobile number, or pick a name from the list.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please enter a valid 10-digit mobile number.')));
       return;
     }
     setState(() => _busy = true);
@@ -138,8 +120,17 @@ class _InviteSheetState extends State<_InviteSheet> {
     try {
       final msg = await _message();
       if (msg == null) return;
-      // The phone's share sheet: choose WhatsApp, then tick as many contacts as you like.
-      await Share.share(msg);
+      // Open WhatsApp directly so the user can select multiple contacts/chats:
+      final waUri = Uri.parse('whatsapp://send?text=${Uri.encodeComponent(msg)}');
+      if (await canLaunchUrl(waUri)) {
+        final ok = await launchUrl(waUri, mode: LaunchMode.externalApplication);
+        if (mounted && ok) {
+          Navigator.pop(context);
+          return;
+        }
+      }
+      // Fallback to system share sheet:
+      await Share.share(msg, subject: 'Invite to Mere Points');
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) showError(context, e);
@@ -148,66 +139,59 @@ class _InviteSheetState extends State<_InviteSheet> {
     }
   }
 
-  List<Contact> get _matches {
-    final q = _text.text.trim().toLowerCase();
-    if (q.length < 2 || _picked != null) return const [];
-    final digits = q.replaceAll(RegExp(r'\D'), '');
-    return _contacts
-        .where((c) => c.displayName.toLowerCase().contains(q) || (digits.length >= 3 && c.phones.any((p) => p.number.replaceAll(RegExp(r'\D'), '').contains(digits))))
-        .take(5)
-        .toList();
-  }
-
   @override
   Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(_one ? 'Send on WhatsApp' : 'Invite on WhatsApp', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 4),
-          const Text('They get a message with the Mere Points app link.', style: TextStyle(color: VP.muted)),
-          const SizedBox(height: 16),
-          if (!_one) ...[
-            _Option(
-              icon: Icons.person_outline,
-              title: 'Share with one person',
-              sub: 'Type a name or number',
-              onTap: () {
-                setState(() => _one = true);
-                _loadContacts();
-              },
-            ),
-            const SizedBox(height: 10),
-            _Option(icon: Icons.groups_outlined, title: 'Share with many people', sub: 'Choose WhatsApp, then tick many contacts', onTap: _busy ? null : _sendMany),
-          ] else ...[
-            TextField(
-              controller: _text,
-              autofocus: true,
-              decoration: const InputDecoration(labelText: 'Name or mobile number', prefixIcon: Icon(Icons.search), border: OutlineInputBorder()),
-              onChanged: (_) => setState(() => _picked = null),
-            ),
-            for (final c in _matches)
-              ListTile(
-                dense: true,
-                leading: const Icon(Icons.contact_phone_outlined),
-                title: Text(c.displayName),
-                subtitle: Text(c.phones.first.number),
-                onTap: () => setState(() {
-                  _picked = c.phones.first.number;
-                  _text.text = '${c.displayName} · ${c.phones.first.number}';
-                }),
+        padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + bottomInset),
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(_one ? 'Send on WhatsApp' : 'Invite on WhatsApp', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            const Text('They get a message with the Mere Points app link.', style: TextStyle(color: VP.muted)),
+            const SizedBox(height: 16),
+            if (!_one) ...[
+              _Option(
+                icon: Icons.person_outline,
+                title: 'Share with one person',
+                sub: 'Type a 10-digit mobile number',
+                onTap: () => setState(() => _one = true),
               ),
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50), backgroundColor: const Color(0xFF25D366), foregroundColor: Colors.white),
-              onPressed: _busy ? null : _sendOne,
-              icon: const Icon(Icons.send),
-              label: const Text('Share on WhatsApp', style: TextStyle(fontWeight: FontWeight.w700)),
-            ),
-            TextButton(onPressed: () => setState(() => _one = false), child: const Text('Back')),
-          ],
-        ]),
+              const SizedBox(height: 10),
+              _Option(
+                icon: Icons.groups_outlined,
+                title: 'Share with many people',
+                sub: 'Open WhatsApp to choose multiple contacts & groups',
+                onTap: _busy ? null : _sendMany,
+              ),
+            ] else ...[
+              TextField(
+                controller: _text,
+                autofocus: true,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                  labelText: '10-digit mobile number',
+                  prefixText: '+91 ',
+                  prefixIcon: Icon(Icons.phone_android),
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 14),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(50),
+                  backgroundColor: const Color(0xFF25D366),
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: _busy ? null : _sendOne,
+                icon: const Icon(Icons.send),
+                label: const Text('Send on WhatsApp', style: TextStyle(fontWeight: FontWeight.w700)),
+              ),
+              TextButton(onPressed: () => setState(() => _one = false), child: const Text('Back')),
+            ],
+          ]),
+        ),
       ),
     );
   }
@@ -221,7 +205,7 @@ class _Option extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: VP.blue.withOpacity(0.07),
+      color: VP.blue.withValues(alpha: 0.07),
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Check, Download, ShieldCheck, Smartphone, Sparkles, X } from 'lucide-react';
 import { COMPANY } from '@/lib/company';
+import { track } from '@/lib/track';
 
 export function AppDownloadPopup() {
   const [isOpen, setIsOpen] = useState(false);
@@ -147,6 +148,7 @@ export function AppDownloadPopup() {
                     href={apkUrl}
                     download
                     onClick={() => {
+                      track('app_download_click');
                       setTimeout(handleClose, 1000);
                     }}
                     className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-forest px-5 py-3.5 text-base font-bold text-white shadow-lg shadow-forest/25 transition hover:bg-forest-dark hover:-translate-y-0.5 active:translate-y-0"
@@ -154,6 +156,32 @@ export function AppDownloadPopup() {
                     <Download size={18} className="text-haldi" />
                     Download Android APK (37 MB)
                   </a>
+                  <div className="mt-2.5 grid grid-cols-2 gap-2">
+                    <a
+                      href="https://play.google.com/store/apps/details?id=com.merepoints.app"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => {
+                        track('app_download_click');
+                        setTimeout(handleClose, 1000);
+                      }}
+                      className="flex items-center justify-center gap-1.5 rounded-lg border border-forest/20 bg-forest-50 py-2 text-xs font-bold text-forest transition hover:bg-forest hover:text-white"
+                    >
+                      <Smartphone size={13} /> Google Play
+                    </a>
+                    <a
+                      href="https://apps.apple.com/app/id6838430067"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => {
+                        track('app_download_click');
+                        setTimeout(handleClose, 1000);
+                      }}
+                      className="flex items-center justify-center gap-1.5 rounded-lg border border-forest/20 bg-forest-50 py-2 text-xs font-bold text-forest transition hover:bg-forest hover:text-white"
+                    >
+                      <Smartphone size={13} /> App Store
+                    </a>
+                  </div>
                   <p className="mt-1.5 text-center text-[11px] text-muted">
                     Tap &quot;Download anyway&quot; if Chrome prompts · Android 8.0+
                   </p>

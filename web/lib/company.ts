@@ -13,8 +13,8 @@ export const COMPANY = {
   jurisdiction: 'Gurugram, Haryana',
   domain: 'merepoints.com',
   updated: '23 November 2026',
-  playStoreUrl: null as string | null,
-  appStoreUrl: null as string | null,
+  playStoreUrl: 'https://play.google.com/store/apps/details?id=com.merepoints.app' as string | null,
+  appStoreUrl: 'https://apps.apple.com/app/id6838430067' as string | null,
   apkUrl: '/merepoints.apk',
 };
 

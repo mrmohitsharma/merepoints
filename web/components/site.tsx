@@ -1,8 +1,11 @@
+'use client';
+
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Download } from 'lucide-react';
+import { Download, MessageCircle } from 'lucide-react';
 import { COMPANY } from '@/lib/company';
 import { AppDownloadPopup } from '@/components/app-popup';
+import { track } from '@/lib/track';
 
 export function Logo({ light = false }: { light?: boolean }) {
   return (
@@ -31,7 +34,7 @@ export function SiteHeader() {
           </nav>
           <div className="flex items-center gap-2">
             <Link href="/merchant/login/" className="hidden h-10 items-center rounded-lg px-3 text-[15px] font-bold text-forest hover:bg-forest-50 sm:inline-flex">Shop login</Link>
-            <Link href="/get-started/" className="inline-flex h-10 items-center rounded-lg bg-forest px-4 text-[15px] font-bold text-white hover:bg-forest-dark">Register karein</Link>
+            <Link href="/get-started/" onClick={() => track('register_shop')} className="inline-flex h-10 items-center rounded-lg bg-forest px-4 text-[15px] font-bold text-white hover:bg-forest-dark">Register karein</Link>
           </div>
         </div>
       </header>
@@ -56,9 +59,36 @@ export function SiteFooter() {
             <li><Link href="/#site-experts" className="hover:text-white">Site Experts ke liye</Link></li>
             <li><Link href="/#pricing" className="hover:text-white">Pricing</Link></li>
             <li><Link href="/merchant/login/" className="hover:text-white">Shop login</Link></li>
-            {COMPANY.apkUrl && !COMPANY.playStoreUrl && (
+            <li>
+              <a
+                href="https://play.google.com/store/apps/details?id=com.merepoints.app"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => track('app_download_click')}
+                className="hover:text-white"
+              >
+                Google Play Store
+              </a>
+            </li>
+            <li>
+              <a
+                href="https://apps.apple.com/app/id6838430067"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => track('app_download_click')}
+                className="hover:text-white"
+              >
+                Apple App Store
+              </a>
+            </li>
+            {COMPANY.apkUrl && (
               <li>
-                <a href={COMPANY.apkUrl} download className="inline-flex items-center gap-1.5 font-semibold text-haldi hover:text-white">
+                <a
+                  href={COMPANY.apkUrl}
+                  download
+                  onClick={() => track('app_download_click')}
+                  className="inline-flex items-center gap-1.5 font-semibold text-haldi hover:text-white"
+                >
                   <Download size={14} /> Download Android APK
                 </a>
               </li>
@@ -73,13 +103,24 @@ export function SiteFooter() {
             <li><Link href="/refunds/" className="hover:text-white">Refund &amp; cancellation</Link></li>
             <li><Link href="/delete-account/" className="hover:text-white">Delete your data</Link></li>
             <li><Link href="/contact/" className="hover:text-white">Contact us</Link></li>
+            <li>
+              <a
+                href={`https://wa.me/${COMPANY.phone?.replace(/\D/g, '') || '919446603568'}?text=${encodeURIComponent('Hello Mere Points, I have an inquiry about my shop.')}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => track('whatsapp_click')}
+                className="inline-flex items-center gap-1 font-semibold text-haldi hover:text-white"
+              >
+                <MessageCircle size={14} /> WhatsApp Support
+              </a>
+            </li>
           </ul>
         </div>
       </div>
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-3 px-5 py-5 text-sm text-white/55">
           <span>© {year} {COMPANY.legalName}. {COMPANY.brand} is a brand of {COMPANY.legalName}.</span>
-          <span>{COMPANY.address}{COMPANY.phone ? <> · <a href={`tel:${COMPANY.phone}`} className="hover:text-white">{COMPANY.phone.replace('+91', '+91 ')}</a></> : null} · <a href={`mailto:${COMPANY.supportEmail}`} className="hover:text-white">{COMPANY.supportEmail}</a></span>
+          <span>{COMPANY.address}{COMPANY.phone ? <> · <a href={`tel:${COMPANY.phone}`} onClick={() => track('call_click')} className="hover:text-white">{COMPANY.phone.replace('+91', '+91 ')}</a></> : null} · <a href={`https://wa.me/${COMPANY.phone?.replace(/\D/g, '') || '919446603568'}`} target="_blank" rel="noopener noreferrer" onClick={() => track('whatsapp_click')} className="hover:text-white">WhatsApp</a> · <a href={`mailto:${COMPANY.supportEmail}`} className="hover:text-white">{COMPANY.supportEmail}</a></span>
         </div>
       </div>
     </footer>

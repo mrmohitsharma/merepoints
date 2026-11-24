@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { AuthLayout } from '@/components/shell';
 import { Button, Field, Input, Note } from '@/components/ui';
 import { ApiError, merchantApi, session } from '@/lib/api';
+import { track } from '@/lib/track';
 
 type Shop = { id: number; name: string; status: string; role: string };
 
@@ -133,6 +134,9 @@ function Login() {
 
   /** Common end of every login: keep the token, then pick the shop. */
   function afterLogin(r: any) {
+    track('login', { method: method === 'email' ? 'email' : 'phone_otp' });
+    if (r.isNew) track('sign_up');
+
     const list: Shop[] = (r.roles?.shops ?? []).filter((s: Shop) => s.status !== 'rejected');
     if (!list.length) {
       setErr('This account is not linked to any shop. Register your shop in the Mere Points app first, or ask the shop owner to add you as staff.');

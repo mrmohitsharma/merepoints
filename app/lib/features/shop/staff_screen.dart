@@ -155,26 +155,28 @@ class _AddStaffSheetState extends State<_AddStaffSheet> {
   @override
   Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(context).viewInsets.bottom + 20),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('Add staff', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 14),
-          TextField(controller: _mobile, keyboardType: TextInputType.phone, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)], decoration: const InputDecoration(labelText: 'Mobile', prefixText: '+91  ')),
-          const SizedBox(height: 12),
-          TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Name')),
-          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Can redeem points'), value: _redeem, onChanged: (v) => setState(() => _redeem = v)),
-          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Can give manual points'), value: _manual, onChanged: (v) => setState(() => _manual = v)),
-          if (_manual) TextField(controller: _limit, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly], decoration: const InputDecoration(labelText: 'Manual points limit per day')),
-          const SizedBox(height: 16),
-          BusyButton(
-            label: 'Add staff',
-            onPressed: () async {
-              await context.read<ApiClient>().spost('staff', {
-                'mobile': _mobile.text, 'name': _name.text.trim(), 'canRedeem': _redeem, 'canManual': _manual,
-                'manualDailyLimit': int.tryParse(_limit.text) ?? 500,
-              });
-              if (context.mounted) Navigator.pop(context, true);
-            },
-          ),
-        ]),
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('Add staff', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 14),
+            TextField(controller: _mobile, keyboardType: TextInputType.phone, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)], decoration: const InputDecoration(labelText: 'Mobile', prefixText: '+91  ')),
+            const SizedBox(height: 12),
+            TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Name')),
+            SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Can redeem points'), value: _redeem, onChanged: (v) => setState(() => _redeem = v)),
+            SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Can give manual points'), value: _manual, onChanged: (v) => setState(() => _manual = v)),
+            if (_manual) TextField(controller: _limit, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly], decoration: const InputDecoration(labelText: 'Manual points limit per day')),
+            const SizedBox(height: 16),
+            BusyButton(
+              label: 'Add staff',
+              onPressed: () async {
+                await context.read<ApiClient>().spost('staff', {
+                  'mobile': _mobile.text, 'name': _name.text.trim(), 'canRedeem': _redeem, 'canManual': _manual,
+                  'manualDailyLimit': int.tryParse(_limit.text) ?? 500,
+                });
+                if (context.mounted) Navigator.pop(context, true);
+              },
+            ),
+          ]),
+        ),
       );
 }

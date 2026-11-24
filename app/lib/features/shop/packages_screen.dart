@@ -149,14 +149,44 @@ class _PackagesScreenState extends State<PackagesScreen> {
             if ((d['addonPacks'] as List).isNotEmpty) ...[
               const SectionTitle('Extra packs (valid till your package period ends)'),
               for (final a in (d['addonPacks'] as List).cast<Map<String, dynamic>>())
-                WhiteCard(
-                  child: Row(children: [
-                    Expanded(child: Text(_packLabel(a), style: const TextStyle(fontWeight: FontWeight.w600))),
-                    FilledButton(
-                      onPressed: _paying ? null : () => _buy({'kind': 'addon', 'packCode': a['code']}, _packLabel(a)),
-                      child: Text(rupees(asNum(a['priceRupees']))),
-                    ),
-                  ]),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: WhiteCard(
+                    child: Row(children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: VP.blueSoft,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(_packIcon(a), color: VP.blue, size: 22),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(_packLabel(a), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 2),
+                            Text(_packSubtitle(a), style: const TextStyle(fontSize: 12.5, color: VP.muted)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 40),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                        ),
+                        onPressed: _paying ? null : () => _buy({'kind': 'addon', 'packCode': a['code']}, _packLabel(a)),
+                        child: Text(rupees(asNum(a['priceRupees']))),
+                      ),
+                    ]),
+                  ),
                 ),
             ],
             Padding(
@@ -190,5 +220,35 @@ String _packLabel(Map<String, dynamic> a) {
       return '$q home-screen ad${q == 1 ? '' : 's'}';
     default:
       return '${a['kind']} × $q';
+  }
+}
+
+String _packSubtitle(Map<String, dynamic> a) {
+  switch ('${a['kind']}') {
+    case 'notifications':
+      return 'Push notifications to customers';
+    case 'products':
+      return 'Extra products & gifts in catalogue';
+    case 'offers':
+      return 'Extra running offers';
+    case 'ads':
+      return 'Promotional ad on customer home';
+    default:
+      return 'Addon pack for active period';
+  }
+}
+
+IconData _packIcon(Map<String, dynamic> a) {
+  switch ('${a['kind']}') {
+    case 'notifications':
+      return Icons.notifications_active_outlined;
+    case 'products':
+      return Icons.card_giftcard_outlined;
+    case 'offers':
+      return Icons.local_offer_outlined;
+    case 'ads':
+      return Icons.campaign_outlined;
+    default:
+      return Icons.add_box_outlined;
   }
 }

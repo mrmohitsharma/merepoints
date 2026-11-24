@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Script from 'next/script';
 import './globals.css';
 import { ToastProvider } from '@/components/ui';
+import RouteTracker from '@/components/route-tracker';
 
 export const metadata: Metadata = {
   title: 'Mere Points',
@@ -16,6 +17,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <head>
+        {/* Google Tag Manager Initial DataLayer & Function */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());`,
+          }}
+        />
         {/* Google Tag Manager */}
         <Script
           id="google-tag-manager"
@@ -47,6 +56,7 @@ fbq('track', 'PageView');`,
         />
       </head>
       <body>
+        <RouteTracker />
         {/* Google Tag Manager (noscript) */}
         <noscript>
           <iframe

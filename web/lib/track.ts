@@ -1,0 +1,47 @@
+// Event tracking helper for Google Tag Manager (dataLayer) and Meta Pixel (fbq)
+export const track = (event: string, params: Record<string, unknown> = {}) => {
+  if (typeof window === 'undefined') return;
+
+  // Google Tag Manager dataLayer
+  (window as any).dataLayer = (window as any).dataLayer || [];
+  (window as any).dataLayer.push({ event, ...params });
+
+  // Console log for easy verification during QA/DevTools inspection
+  if (process.env.NODE_ENV !== 'production' || typeof window !== 'undefined') {
+    // eslint-disable-next-line no-console
+    console.log(`[Event Tracked] ${event}`, params);
+  }
+
+  // Meta Pixel (fbq)
+  if (typeof (window as any).fbq === 'function') {
+    switch (event) {
+      case 'register_shop':
+        (window as any).fbq('track', 'Lead', params);
+        break;
+      case 'sign_up':
+        (window as any).fbq('track', 'CompleteRegistration', params);
+        break;
+      case 'contact_form_submit':
+        (window as any).fbq('track', 'Contact', params);
+        break;
+      case 'login':
+        (window as any).fbq('trackCustom', 'Login', params);
+        break;
+      case 'page_view_spa':
+        (window as any).fbq('track', 'PageView');
+        break;
+      case 'call_click':
+        (window as any).fbq('trackCustom', 'CallClick', params);
+        break;
+      case 'whatsapp_click':
+        (window as any).fbq('trackCustom', 'WhatsAppClick', params);
+        break;
+      case 'app_download_click':
+        (window as any).fbq('trackCustom', 'AppDownloadClick', params);
+        break;
+      default:
+        (window as any).fbq('trackCustom', event, params);
+        break;
+    }
+  }
+};

@@ -95,8 +95,13 @@ class _LoginScreenState extends State<LoginScreen> {
       final account = await g.signIn();
       if (account == null) return; // closed the picker
       idToken = (await account.authentication).idToken;
-    } on PlatformException {
-      throw ApiException(400, 'GOOGLE_FAILED', 'Google sign-in did not complete. Please try again.');
+    } on PlatformException catch (e) {
+      debugPrint('Google Sign-In PlatformException: code=${e.code}, message=${e.message}, details=${e.details}');
+      if (e.code == 'sign_in_canceled') return; // user closed picker
+      if (e.code == 'network_error') {
+        throw ApiException(400, 'GOOGLE_NETWORK', 'Cannot connect to Google. Please check your internet connection.');
+      }
+      throw ApiException(400, 'GOOGLE_FAILED', 'Google sign-in error (${e.code}: ${e.message ?? 'fingerprint/package mismatch'}). Please try again.');
     }
     if (idToken == null) throw ApiException(400, 'GOOGLE_FAILED', 'Google did not return a sign-in token. Please try again.');
     final r = await api.post('auth/google', {'idToken': idToken}) as Map<String, dynamic>;

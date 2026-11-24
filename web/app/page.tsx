@@ -11,6 +11,7 @@ import { Pricing } from '@/components/site-pricing';
 import { AudienceTabs, CountUp, PointsCalculator, Reveal } from '@/components/site-motion';
 import { CardIncome, CardRespect, CardShop, Rangoli } from '@/components/site-art';
 import { HeroFlow } from '@/components/site-hero';
+import { HomeHeroActions, HomeBottomActions } from '@/components/home-cta';
 
 export const metadata: Metadata = {
   title: 'Mere Points: Har bill pe points, har Site Expert ki respect',
@@ -95,18 +96,8 @@ export default function Home() {
               </p>
               <p className="mt-2 text-lg font-bold text-forest">हर बिल पर पॉइंट, इनाम आपकी ही दुकान पर।</p>
             </Reveal>
-            <Reveal delay={300} className="mt-8 flex flex-wrap gap-3">
-              <Link href="/get-started/" className="inline-flex h-13 items-center rounded-xl bg-forest px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-forest/25 transition hover:-translate-y-0.5 hover:bg-forest-dark">Apni dukaan register karein</Link>
-              {COMPANY.apkUrl && !COMPANY.playStoreUrl && (
-                <a
-                  href={COMPANY.apkUrl}
-                  download
-                  className="inline-flex h-13 items-center gap-2 rounded-xl bg-forest-dark px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-forest/25 transition hover:-translate-y-0.5 hover:bg-forest"
-                >
-                  <Download size={18} className="text-haldi" /> Download App (APK)
-                </a>
-              )}
-              <a href="#kaise" className="inline-flex items-center rounded-xl bg-white px-6 py-3.5 text-base font-bold text-forest ring-1 ring-forest/20 transition hover:ring-forest/50">Kaise kaam karta hai</a>
+            <Reveal delay={300} className="mt-8">
+              <HomeHeroActions />
             </Reveal>
             <Reveal delay={400} className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-soil/60">
               <span className="flex items-center gap-1.5"><Check size={16} className="text-forest" /> 30 din free</span>
@@ -289,18 +280,8 @@ export default function Home() {
             <p className="text-3xl font-black tracking-tight text-white md:text-4xl">Apne Site Experts ko <span className="text-haldi">inaam dena</span> aaj se shuru karein.</p>
             <p className="mt-2 text-lg text-white/70">Register karein, apna % set karein, aur pehla bill aaj hi.</p>
           </Reveal>
-          <Reveal delay={150} className="flex flex-wrap gap-3">
-            <Link href="/get-started/" className="inline-flex items-center rounded-xl bg-haldi px-6 py-3.5 text-base font-black text-forest-dark shadow-lg shadow-black/20 transition hover:-translate-y-0.5">Apni dukaan register karein</Link>
-            {COMPANY.apkUrl && !COMPANY.playStoreUrl && (
-              <a
-                href={COMPANY.apkUrl}
-                download
-                className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-base font-bold text-forest shadow-md transition hover:bg-white/90"
-              >
-                <Download size={18} /> Download Android APK
-              </a>
-            )}
-            <Link href="/contact/" className="inline-flex items-center rounded-xl px-6 py-3.5 text-base font-bold text-white ring-1 ring-white/30 hover:bg-white/10">Humse baat karein</Link>
+          <Reveal delay={150}>
+            <HomeBottomActions />
           </Reveal>
         </div>
       </section>

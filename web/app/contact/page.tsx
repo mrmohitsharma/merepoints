@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { LegalPage } from '@/components/site';
 import { COMPANY } from '@/lib/company';
+import { ContactInteractive } from '@/components/contact-form';
 
 export const metadata: Metadata = { title: 'Contact us | Mere Points' };
 
@@ -17,6 +18,8 @@ export default function Contact() {
   ];
   return (
     <LegalPage title="Contact us" intro={<p>Questions about your shop account, a payout, a payment or your points? We are here to help.</p>}>
+      <ContactInteractive />
+
       <div className="mt-8 divide-y divide-line rounded-2xl border border-line">
         {rows.map(([Icon, k, v]) => (
           <div key={k} className="flex gap-4 p-5">
@@ -25,7 +28,7 @@ export default function Contact() {
           </div>
         ))}
       </div>
-      <h2>Payout not received?</h2>
+      <h2 className="mt-8">Payout not received?</h2>
       <p>If a shop says it paid you but you did not get the money or gift, tap <b>Not received yet</b> in the app. Our team contacts you and the shop and checks the payment proof.</p>
     </LegalPage>
   );

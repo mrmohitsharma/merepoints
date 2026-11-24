@@ -1,8 +1,8 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
-import { Download, MapPin, ShieldCheck, Smartphone, Store } from 'lucide-react';
+import { MapPin, ShieldCheck, Smartphone, Store } from 'lucide-react';
 import { SiteFooter, SiteHeader } from '@/components/site';
 import { COMPANY } from '@/lib/company';
+import { GetStartedInteractive } from '@/components/get-started-interactive';
 
 export const metadata: Metadata = { title: 'Register your shop | Mere Points' };
 
@@ -19,7 +19,12 @@ export default function GetStarted() {
       <main className="mx-auto max-w-4xl px-5 py-14">
         <h1 className="text-4xl font-black tracking-tight text-soil">Apni dukaan register karein</h1>
         <p className="mt-3 text-lg text-muted">Lagbhag 10 minute. Basic package hamesha free hai, card ki zaroorat nahi.</p>
-        <ol className="mt-10 space-y-4">
+
+        {/* Interactive Quick Registration Form & Tracking Buttons */}
+        <GetStartedInteractive />
+
+        <h2 className="mt-14 text-2xl font-bold text-soil">Registration ke 4 aasaan steps</h2>
+        <ol className="mt-6 space-y-4">
           {steps.map(([Icon, t, s], i) => (
             <li key={t} className="flex gap-5 rounded-2xl bg-white p-6 ring-1 ring-forest/10">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-forest text-haldi"><Icon size={24} /></span>
@@ -27,30 +32,8 @@ export default function GetStarted() {
             </li>
           ))}
         </ol>
-        <div className="mt-10 flex flex-wrap gap-3">
-          {COMPANY.playStoreUrl ? (
-            <a href={COMPANY.playStoreUrl} className="inline-flex h-12 items-center rounded-xl bg-ink px-6 font-semibold text-white">Get it on Google Play</a>
-          ) : COMPANY.apkUrl ? (
-            <a href={COMPANY.apkUrl} download className="inline-flex h-12 items-center gap-2 rounded-xl bg-forest px-6 font-bold text-white shadow-md transition hover:bg-forest-dark">
-              <Download size={20} className="text-haldi" /> Download Android App (APK)
-            </a>
-          ) : (
-            <span className="inline-flex h-12 items-center rounded-xl bg-ink/80 px-6 font-semibold text-white">Android app: coming soon</span>
-          )}
-          {COMPANY.appStoreUrl ? (
-            <a href={COMPANY.appStoreUrl} className="inline-flex h-12 items-center rounded-xl bg-ink px-6 font-semibold text-white">Download on the App Store</a>
-          ) : (
-            <span className="inline-flex h-12 items-center rounded-xl bg-ink/80 px-6 font-semibold text-white">iPhone app: coming soon</span>
-          )}
-          <Link href="/merchant/login/" className="inline-flex h-12 items-center rounded-xl px-6 font-semibold text-forest ring-1 ring-forest/20 bg-white hover:ring-forest/50">Already registered? Shop login</Link>
-        </div>
-        {COMPANY.apkUrl && !COMPANY.playStoreUrl && (
-          <p className="mt-3 flex items-center gap-2 text-sm font-medium text-forest">
-            <span className="inline-block h-2 w-2 rounded-full bg-forest animate-pulse" />
-            Play Store approval is in progress. Install the Android app right now using the direct APK download above.
-          </p>
-        )}
-        <p className="mt-8 text-muted">Want us to help you set up, or have several shops? Write to <a className="font-semibold text-forest" href={`mailto:${COMPANY.supportEmail}?subject=Mere Points shop setup`}>{COMPANY.supportEmail}</a>.</p>
+
+        <p className="mt-12 text-muted">Want us to help you set up, or have several shops? Write to <a className="font-semibold text-forest" href={`mailto:${COMPANY.supportEmail}?subject=Mere Points shop setup`}>{COMPANY.supportEmail}</a>.</p>
       </main>
       <SiteFooter />
     </div>

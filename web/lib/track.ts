@@ -45,3 +45,23 @@ export const track = (event: string, params: Record<string, unknown> = {}) => {
     }
   }
 };
+
+// Prevent duplicate / double-click downloads within 3.5 seconds
+let lastDownloadTime = 0;
+
+export const safeApkDownload = (e?: React.MouseEvent) => {
+  const now = Date.now();
+  if (now - lastDownloadTime < 3500) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    // eslint-disable-next-line no-console
+    console.warn('[Download] Duplicate click suppressed');
+    return false;
+  }
+  lastDownloadTime = now;
+  track('app_download_click');
+  return true;
+};
+

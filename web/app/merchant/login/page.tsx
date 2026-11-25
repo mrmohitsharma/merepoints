@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { AuthLayout } from '@/components/shell';
 import { Button, Field, Input, Note } from '@/components/ui';
 import { ApiError, merchantApi, session } from '@/lib/api';
-import { track } from '@/lib/track';
+import { track, safeApkDownload } from '@/lib/track';
 
 type Shop = { id: number; name: string; status: string; role: string };
 
@@ -601,7 +601,7 @@ function Login() {
 
       <p className="mt-8 text-center text-xs text-muted">
         Using mobile at the counter?{' '}
-        <a href="/merepoints.apk" download className="font-semibold text-brand underline hover:text-brand-dark">
+        <a href="/merepoints.apk" download onClick={safeApkDownload} className="font-semibold text-brand underline hover:text-brand-dark">
           Download Android APK
         </a>
       </p>

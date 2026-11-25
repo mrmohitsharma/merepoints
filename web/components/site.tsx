@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { Download, MessageCircle } from 'lucide-react';
 import { COMPANY } from '@/lib/company';
 import { AppDownloadPopup } from '@/components/app-popup';
-import { track } from '@/lib/track';
+import { track, safeApkDownload } from '@/lib/track';
 
 export function Logo({ light = false }: { light?: boolean }) {
   return (
@@ -86,7 +86,7 @@ export function SiteFooter() {
                 <a
                   href={COMPANY.apkUrl}
                   download
-                  onClick={() => track('app_download_click')}
+                  onClick={safeApkDownload}
                   className="inline-flex items-center gap-1.5 font-semibold text-haldi hover:text-white"
                 >
                   <Download size={14} /> Download Android APK

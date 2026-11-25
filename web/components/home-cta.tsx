@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Download, MessageCircle, Smartphone } from 'lucide-react';
 import { COMPANY } from '@/lib/company';
-import { track } from '@/lib/track';
+import { track, safeApkDownload } from '@/lib/track';
 
 export function HomeHeroActions() {
   const whatsappUrl = `https://wa.me/${COMPANY.phone?.replace(/\D/g, '') || '919446603568'}?text=${encodeURIComponent('Hello Mere Points, I want to know more about registering my shop.')}`;
@@ -65,7 +65,7 @@ export function HomeHeroActions() {
           <a
             href={COMPANY.apkUrl}
             download
-            onClick={() => track('app_download_click')}
+            onClick={safeApkDownload}
             className="inline-flex items-center gap-1.5 rounded-lg border border-forest/20 bg-white px-3 py-1.5 text-xs font-bold text-soil shadow-sm transition hover:bg-forest-50 hover:text-forest"
           >
             <Download size={14} className="text-forest" />
@@ -134,7 +134,7 @@ export function HomeBottomActions() {
           <a
             href={COMPANY.apkUrl}
             download
-            onClick={() => track('app_download_click')}
+            onClick={safeApkDownload}
             className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
           >
             <Download size={14} className="text-haldi" /> Android APK

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Download, CheckCircle2, Store, Sparkles, MessageCircle, Smartphone } from 'lucide-react';
 import { COMPANY } from '@/lib/company';
-import { track } from '@/lib/track';
+import { track, safeApkDownload } from '@/lib/track';
 
 export function GetStartedInteractive() {
   const [shopName, setShopName] = useState('');
@@ -57,7 +57,7 @@ export function GetStartedInteractive() {
                 <a
                   href={COMPANY.apkUrl || '/merepoints.apk'}
                   download
-                  onClick={() => track('app_download_click')}
+                  onClick={safeApkDownload}
                   className="inline-flex items-center gap-2 rounded-xl bg-forest px-4 py-2 text-sm font-bold text-white shadow hover:bg-forest-dark"
                 >
                   <Download size={16} /> Download Counter App (APK)
@@ -167,9 +167,10 @@ export function GetStartedInteractive() {
             <a
               href={COMPANY.apkUrl}
               download
-              onClick={() => {
-                track('app_download_click');
-                track('register_shop');
+              onClick={(e) => {
+                if (safeApkDownload(e)) {
+                  track('register_shop');
+                }
               }}
               className="inline-flex h-12 items-center gap-2 rounded-xl bg-forest px-6 font-bold text-white shadow-md transition hover:bg-forest-dark"
             >

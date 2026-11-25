@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Check, Download, ShieldCheck, Smartphone, Sparkles, X } from 'lucide-react';
 import { COMPANY } from '@/lib/company';
-import { track } from '@/lib/track';
+import { track, safeApkDownload } from '@/lib/track';
 
 export function AppDownloadPopup() {
   const [isOpen, setIsOpen] = useState(false);
@@ -147,9 +147,10 @@ export function AppDownloadPopup() {
                   <a
                     href={apkUrl}
                     download
-                    onClick={() => {
-                      track('app_download_click');
-                      setTimeout(handleClose, 1000);
+                    onClick={(e) => {
+                      if (safeApkDownload(e)) {
+                        setTimeout(handleClose, 1200);
+                      }
                     }}
                     className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-forest px-5 py-3.5 text-base font-bold text-white shadow-lg shadow-forest/25 transition hover:bg-forest-dark hover:-translate-y-0.5 active:translate-y-0"
                   >

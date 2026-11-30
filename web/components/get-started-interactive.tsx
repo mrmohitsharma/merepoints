@@ -29,7 +29,7 @@ export function GetStartedInteractive() {
     }, 400);
   };
 
-  const whatsappUrl = `https://wa.me/${COMPANY.phone?.replace(/\D/g, '') || '919446603568'}?text=${encodeURIComponent(`Hello Mere Points, I want to register my shop: ${shopName || 'Mere Points'}.`)}`;
+  const whatsappUrl = `https://wa.me/${COMPANY.phone?.replace(/\D/g, '') || '919664403568'}?text=${encodeURIComponent(`Hello Mere Points, I want to register my shop: ${shopName || 'Mere Points'}.`)}`;
 
   return (
     <div className="mt-10 space-y-8">

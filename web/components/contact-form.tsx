@@ -26,7 +26,7 @@ export function ContactInteractive() {
     }, 400);
   };
 
-  const whatsappUrl = `https://wa.me/${COMPANY.phone?.replace(/\D/g, '') || '919446603568'}?text=${encodeURIComponent('Hello Mere Points, I have an inquiry about my shop.')}`;
+  const whatsappUrl = `https://wa.me/${COMPANY.phone?.replace(/\D/g, '') || '919664403568'}?text=${encodeURIComponent('Hello Mere Points, I have an inquiry about my shop.')}`;
 
   return (
     <div className="mt-8 space-y-6">

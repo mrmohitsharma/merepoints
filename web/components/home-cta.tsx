@@ -6,7 +6,7 @@ import { COMPANY } from '@/lib/company';
 import { track, safeApkDownload } from '@/lib/track';
 
 export function HomeHeroActions() {
-  const whatsappUrl = `https://wa.me/${COMPANY.phone?.replace(/\D/g, '') || '919446603568'}?text=${encodeURIComponent('Hello Mere Points, I want to know more about registering my shop.')}`;
+  const whatsappUrl = `https://wa.me/${COMPANY.phone?.replace(/\D/g, '') || '919664403568'}?text=${encodeURIComponent('Hello Mere Points, I want to know more about registering my shop.')}`;
 
   return (
     <div className="space-y-4">
@@ -78,7 +78,7 @@ export function HomeHeroActions() {
 }
 
 export function HomeBottomActions() {
-  const whatsappUrl = `https://wa.me/${COMPANY.phone?.replace(/\D/g, '') || '919446603568'}?text=${encodeURIComponent('Hello Mere Points, I have a question about shop registration.')}`;
+  const whatsappUrl = `https://wa.me/${COMPANY.phone?.replace(/\D/g, '') || '919664403568'}?text=${encodeURIComponent('Hello Mere Points, I have a question about shop registration.')}`;
 
   return (
     <div className="flex flex-col gap-4">

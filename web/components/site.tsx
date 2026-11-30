@@ -105,7 +105,7 @@ export function SiteFooter() {
             <li><Link href="/contact/" className="hover:text-white">Contact us</Link></li>
             <li>
               <a
-                href={`https://wa.me/${COMPANY.phone?.replace(/\D/g, '') || '919446603568'}?text=${encodeURIComponent('Hello Mere Points, I have an inquiry about my shop.')}`}
+                href={`https://wa.me/${COMPANY.phone?.replace(/\D/g, '') || '919664403568'}?text=${encodeURIComponent('Hello Mere Points, I have an inquiry about my shop.')}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => track('whatsapp_click')}
@@ -120,7 +120,7 @@ export function SiteFooter() {
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-3 px-5 py-5 text-sm text-white/55">
           <span>© {year} {COMPANY.legalName}. {COMPANY.brand} is a brand of {COMPANY.legalName}.</span>
-          <span>{COMPANY.address}{COMPANY.phone ? <> · <a href={`tel:${COMPANY.phone}`} onClick={() => track('call_click')} className="hover:text-white">{COMPANY.phone.replace('+91', '+91 ')}</a></> : null} · <a href={`https://wa.me/${COMPANY.phone?.replace(/\D/g, '') || '919446603568'}`} target="_blank" rel="noopener noreferrer" onClick={() => track('whatsapp_click')} className="hover:text-white">WhatsApp</a> · <a href={`mailto:${COMPANY.supportEmail}`} className="hover:text-white">{COMPANY.supportEmail}</a></span>
+          <span>{COMPANY.address}{COMPANY.phone ? <> · <a href={`tel:${COMPANY.phone}`} onClick={() => track('call_click')} className="hover:text-white">{COMPANY.phone.replace('+91', '+91 ')}</a></> : null} · <a href={`https://wa.me/${COMPANY.phone?.replace(/\D/g, '') || '919664403568'}`} target="_blank" rel="noopener noreferrer" onClick={() => track('whatsapp_click')} className="hover:text-white">WhatsApp</a> · <a href={`mailto:${COMPANY.supportEmail}`} className="hover:text-white">{COMPANY.supportEmail}</a></span>
         </div>
       </div>
     </footer>

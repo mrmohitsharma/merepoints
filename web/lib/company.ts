@@ -8,7 +8,7 @@ export const COMPANY = {
   legalName: 'S. R Fairway Ventures',
   address: 'Gurgaon, Haryana, India',
   supportEmail: 'support@merepoints.com',
-  phone: '+919446603568' as string | null,
+  phone: '+919664403568' as string | null,
   grievanceOfficer: 'Mohit Sharma',
   jurisdiction: 'Gurugram, Haryana',
   domain: 'merepoints.com',

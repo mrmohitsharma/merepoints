@@ -102,6 +102,14 @@ class _PointsAddedScreenState extends State<PointsAddedScreen> {
                 _kv('New balance at your shop', _reversed ? '—' : pts(asNum(r['balance'])), bold: true),
               ]),
             ),
+            if (!_reversed && r['locked'] is Map) ...[
+              const SizedBox(height: 10),
+              InfoNote('These points can be redeemed after ${(r['locked'] as Map)['hours']} hours (Mere Points rule for new points).', icon: Icons.lock_clock, color: VP.amberText, bg: VP.amberSoft),
+            ],
+            if (!_reversed && asNum(r['owedRecovered'] ?? 0) > 0) ...[
+              const SizedBox(height: 8),
+              InfoNote('${pts(asNum(r['owedRecovered']))} of these points went to points the customer owed from an earlier return.', icon: Icons.undo),
+            ],
           ]),
          ),
          if (!_reversed) const IgnorePointer(child: ConfettiBurst()),

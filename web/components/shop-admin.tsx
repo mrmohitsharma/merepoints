@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Async, Button, Field, Input, Modal, Note, Textarea, useAsync, useToast } from '@/components/ui';
+import { Async, Button, Card, Field, Input, Modal, Note, Textarea, useAsync, useToast } from '@/components/ui';
 import { adminApi } from '@/lib/api';
 
 /** Fix a shop's details. Location pin, loyalty rules and package are edited elsewhere. */
@@ -84,5 +84,60 @@ export function DeleteShopDialog({ s, onClose, onDone }: { s: any; onClose: () =
         <Field label="Type DELETE to confirm"><Input value={word} onChange={(e) => setWord(e.target.value)} placeholder="DELETE" /></Field>
       </div>
     </Modal>
+  );
+}
+
+const TIMING_FIELDS = [
+  { key: 'lockHours', label: 'New points locked for', unit: 'hours', hint: '0 = usable at once' },
+  { key: 'returnWindowDays', label: 'Return allowed within', unit: 'days of the bill', hint: '0 = returns off' },
+  { key: 'autoConfirmHours', label: 'Return applied if customer silent for', unit: 'hours', hint: '' },
+  { key: 'escalateHours', label: 'Dispute goes to support after', unit: 'hours', hint: '' },
+] as const;
+
+/** Points lock and bill-return timings for one shop: platform default unless overridden here. */
+export function PointsTimingsCard({ shopId, t, canEdit, onSaved }: { shopId: number; t: any; canEdit: boolean; onSaved: () => void }) {
+  const toast = useToast();
+  const [edit, setEdit] = useState<Record<string, string> | null>(null);
+  const [busy, setBusy] = useState(false);
+  const own = t?.overrides ?? {};
+  async function save() {
+    if (!edit) return;
+    setBusy(true);
+    try {
+      const body: Record<string, number | null> = {};
+      for (const f of TIMING_FIELDS) body[f.key] = edit[f.key].trim() === '' ? null : Number(edit[f.key]);
+      await adminApi.put(`admin/shops/${shopId}/points-timings`, body);
+      toast.ok('Saved');
+      setEdit(null);
+      onSaved();
+    } catch (e) { toast.error(e); } finally { setBusy(false); }
+  }
+  if (!t) return null;
+  return (
+    <>
+      <Card title="Points lock & returns" action={canEdit && <Button size="sm" variant="secondary" onClick={() => setEdit(Object.fromEntries(TIMING_FIELDS.map((f) => [f.key, own[f.key] != null ? String(own[f.key]) : ''])))}>Change</Button>}>
+        <dl className="grid gap-3 text-sm sm:grid-cols-2">
+          {TIMING_FIELDS.map((f) => (
+            <div key={f.key}>
+              <dt className="text-muted">{f.label}</dt>
+              <dd className="font-medium">{t[f.key]} {f.unit} {own[f.key] != null ? <span className="ml-1 rounded bg-amber-50 px-1.5 py-0.5 text-xs text-[#7A5000]">this shop only</span> : <span className="ml-1 text-xs text-muted">default</span>}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+      <Modal open={!!edit} onClose={() => setEdit(null)} title="Points lock & returns for this shop"
+        footer={<><Button variant="secondary" onClick={() => setEdit(null)}>Cancel</Button><Button busy={busy} onClick={save}>Save</Button></>}>
+        {edit && (
+          <div className="space-y-4">
+            <Note>Leave a box empty to use the platform default from Settings. Changes apply to new bills and returns.</Note>
+            {TIMING_FIELDS.map((f) => (
+              <Field key={f.key} label={`${f.label} (${f.unit})`} hint={f.hint || undefined}>
+                <Input inputMode="numeric" placeholder="Default" value={edit[f.key]} onChange={(e) => setEdit({ ...edit, [f.key]: e.target.value.replace(/\D/g, '').slice(0, 3) })} />
+              </Field>
+            ))}
+          </div>
+        )}
+      </Modal>
+    </>
   );
 }

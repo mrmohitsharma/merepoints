@@ -119,6 +119,11 @@ async function main() {
     }
   }
 
+  // Demo bills count as old enough to be past the new-points lock, so the demo payouts below can happen.
+  await pool.query(`UPDATE point_lots SET unlocks_at = now() - interval '1 second' WHERE unlocks_at > now()`);
+  await pool.query(`UPDATE bills SET unlocks_at = now() - interval '1 second' WHERE unlocks_at > now()`);
+  await call('POST', '/admin/jobs/unlock-points', {}, admin.token);
+
   // ---- redemptions: confirmed, waiting, disputed
   const tryRedeem = async (ci: number, method: 'cash' | 'upi', end: 'received' | 'paid' | 'dispute') => {
     const s = live[ci % live.length], c = customers[ci];

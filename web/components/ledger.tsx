@@ -1,12 +1,14 @@
 'use client';
 
-import { Badge, Table } from './ui';
-import { dateTime, inr, LEDGER, mobile, pts } from '@/lib/format';
+import { Badge, MapBadge, Table } from './ui';
+import { dateTime, inr, LEDGER, mobile, pts, RETURN_STATUS } from '@/lib/format';
 
 export type LedgerRow = {
   id: number; public_id: string; type: string; points: number; value_rupees: number; balance_after: number; reason: string | null; remarks: string | null;
   created_at: string; customer_name: string; customer_mobile: string; by_name: string | null; invoice_no: string | null; bill_rupees: number | null;
   redemption_id: string | null; redemption_status: string | null;
+  returned_rupees?: number | null; locked_until?: string | null; returnable?: boolean;
+  return_id?: string | null; return_status?: string | null; return_rupees?: number | null; return_points?: number | null;
 };
 
 export function LedgerTable({ rows, showCustomer = true, onRow }: { rows: LedgerRow[]; showCustomer?: boolean; onRow?: (r: LedgerRow) => void }) {
@@ -18,6 +20,8 @@ export function LedgerTable({ rows, showCustomer = true, onRow }: { rows: Ledger
       { key: 'd', label: 'Details', render: (r) => (
         <span className="text-muted">
           {r.bill_rupees ? `Bill ${inr(r.bill_rupees)}` : ''}{r.invoice_no ? ` · #${r.invoice_no}` : ''}
+          {r.type === 'earn_bill' && r.return_status ? <span className="ml-2"><MapBadge map={RETURN_STATUS} value={r.return_status} /></span> : null}
+          {r.locked_until ? <span className="ml-2 text-xs text-[#7A5000]">locked till {dateTime(r.locked_until)}</span> : null}
           {r.reason && !r.bill_rupees ? r.reason.replace(/_/g, ' ') : ''}{r.remarks ? ` · ${r.remarks}` : ''}
         </span>
       ) },

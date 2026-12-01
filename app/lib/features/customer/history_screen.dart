@@ -6,6 +6,7 @@ import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import 'return_sheet.dart';
 
 class HistoryRow extends StatelessWidget {
   const HistoryRow({super.key, required this.e, this.showShop = true});
@@ -37,6 +38,14 @@ class HistoryRow extends StatelessWidget {
         title = 'Added by Mere Points · ${e['reason'] ?? ''}';
       case 'admin_deduct':
         title = 'Taken by Mere Points · ${e['reason'] ?? ''}';
+      case 'return_hold':
+        title = 'Return · points on hold';
+      case 'return_release':
+        title = 'Return withdrawn · points back';
+      case 'return_apply':
+        title = 'Return done${e['return'] is Map ? ' · ${pts(asNum((e['return'] as Map)['points']))} points back to shop' : ''}';
+      case 'owed_recovery':
+        title = 'Points owed from a return';
       default:
         title = type;
     }
@@ -46,18 +55,32 @@ class HistoryRow extends StatelessWidget {
       shortDate(e['at']),
       if (type == 'redeem_hold' && status != null) {'held': 'not paid yet', 'paid': 'waiting for you', 'confirmed': 'you confirmed Received', 'disputed': 'under review', 'cancelled': 'cancelled'}[status] ?? status,
       if (e['reversedBy'] != null) 'reversed',
+      if (e['lockedUntil'] != null) 'usable from ${shortDate(e['lockedUntil'])}',
     ].join(' · ');
+    final ret = type == 'earn_bill' ? e['return'] as Map<String, dynamic>? : null;
     final color = points > 0 ? VP.green : points < 0 ? VP.red : VP.muted;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: WhiteCard(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        onTap: ret == null
+            ? null
+            : () async {
+                try {
+                  final all = (await context.read<ApiClient>().get('me/returns') as List).cast<Map<String, dynamic>>();
+                  final r = all.where((x) => x['id'] == ret['id']).firstOrNull;
+                  if (r != null && context.mounted) await showReturnSheet(context, r);
+                } catch (err) {
+                  if (context.mounted) showError(context, err);
+                }
+              },
         child: Row(children: [
           if (showShop) ...[ShopLogo(name: '${shop['name']}', size: 40), const SizedBox(width: 10)],
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, decoration: e['reversedBy'] != null ? TextDecoration.lineThrough : null)),
               Text(sub, style: const TextStyle(fontSize: 13, color: VP.muted)),
+              if (ret != null) CustomerReturnTag(status: '${ret['status']}'),
               Text('${e['id']}', style: const TextStyle(fontSize: 11, color: VP.muted)),
             ]),
           ),

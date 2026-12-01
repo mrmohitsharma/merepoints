@@ -4,7 +4,7 @@ import { E } from '../common/errors';
 import { PointsService } from '../points/points.service';
 import { RedeemService } from '../redeem/redeem.service';
 
-export const TX_GROUPS = ['given', 'redeemed', 'gifts', 'bonus', 'adjustments', 'reversals', 'expiry'] as const;
+export const TX_GROUPS = ['given', 'redeemed', 'gifts', 'bonus', 'adjustments', 'reversals', 'returns', 'expiry'] as const;
 type Group = (typeof TX_GROUPS)[number];
 
 /** Which kinds each filter tab shows. A bill with offer/product extra also appears under "bonus". */
@@ -15,6 +15,7 @@ const GROUP_SQL: Record<Group, string> = {
   bonus: `(kind = 'goal_bonus' OR (kind = 'bill' AND extra_points + product_bonus > 0))`,
   adjustments: `kind IN ('admin_add','admin_deduct')`,
   reversals: `kind = 'reversal'`,
+  returns: `kind IN ('return','owed_recovery')`,
   expiry: `kind = 'expiry'`,
 };
 
@@ -30,7 +31,8 @@ export class AdminTransactionsService {
   private static readonly ROWS = `
     SELECT le.public_id AS id, 'ledger'::text AS src, le.created_at, le.shop_id, le.customer_id,
            CASE le.type WHEN 'earn_bill' THEN 'bill' WHEN 'earn_manual' THEN CASE WHEN le.reason LIKE 'Goal reached:%' THEN 'goal_bonus' ELSE 'manual' END
-                        WHEN 'admin_add' THEN 'admin_add' WHEN 'admin_deduct' THEN 'admin_deduct' WHEN 'reversal' THEN 'reversal' ELSE 'expiry' END AS kind,
+                        WHEN 'admin_add' THEN 'admin_add' WHEN 'admin_deduct' THEN 'admin_deduct' WHEN 'reversal' THEN 'reversal'
+                        WHEN 'owed_recovery' THEN 'owed_recovery' ELSE 'expiry' END AS kind,
            le.points, le.value_paise,
            COALESCE(b.points - b.base_points, 0) AS extra_points, COALESCE(b.bonus_points, 0) AS product_bonus,
            b.base_points, b.reward_bps, b.amount_paise AS bill_paise, b.invoice_no,
@@ -42,14 +44,20 @@ export class AdminTransactionsService {
                 THEN TRUE ELSE FALSE END AS can_revert,
            (SELECT rv.public_id FROM ledger_entries rv WHERE rv.reverses_id = le.id) AS reversal_id
       FROM ledger_entries le LEFT JOIN bills b ON b.id = le.bill_id
-     WHERE le.type IN ('earn_bill','earn_manual','admin_add','admin_deduct','reversal','expiry')
+     WHERE le.type IN ('earn_bill','earn_manual','admin_add','admin_deduct','reversal','expiry','owed_recovery')
     UNION ALL
     SELECT r.public_id, 'redemption', r.created_at, r.shop_id, r.customer_id,
            CASE WHEN r.method = 'gift' THEN 'gift' ELSE 'redeem' END,
            -r.points, -r.value_paise, 0, 0, NULL, NULL, NULL, NULL,
            NULL, r.dispute_note, r.method::text, g.name,
            r.status::text, r.status = 'held', NULL
-      FROM redemptions r LEFT JOIN products g ON g.id = r.gift_id`;
+      FROM redemptions r LEFT JOIN products g ON g.id = r.gift_id
+    UNION ALL
+    SELECT x.public_id, 'return', x.created_at, x.shop_id, x.customer_id, 'return',
+           -x.points, 0, 0, 0, NULL, NULL, b.amount_paise, b.invoice_no,
+           'Return of ₹' || (x.amount_paise / 100.0)::text, COALESCE(x.dispute_note, x.note), NULL, NULL,
+           x.status::text, FALSE, NULL
+      FROM bill_returns x JOIN bills b ON b.id = x.bill_id`;
 
   private where(f: { shopId?: number; customerId?: number; from?: string; to?: string; q?: string }) {
     const p: unknown[] = [];
@@ -94,6 +102,7 @@ export class AdminTransactionsService {
       giftsGiven: agg.filter((a: any) => a.kind === 'gift' && live(a)).reduce((x: number, r: any) => x + r.n, 0),
       adminNet: sum((a) => ['admin_add', 'admin_deduct'].includes(a.kind) && live(a)),
       reversedPoints: -sum((a) => a.kind === 'reversal'),
+      returnedPoints: -sum((a) => a.kind === 'return' && a.status === 'applied'),
       expiredPoints: -sum((a) => a.kind === 'expiry'),
     };
     return {
@@ -112,6 +121,7 @@ export class AdminTransactionsService {
   }
 
   private static whyNot(r: any): string | null {
+    if (r.src === 'return') return ['disputed', 'escalated'].includes(r.status) ? 'Resolve it from Returns' : 'Returns are settled from the Returns page';
     if (r.src === 'redemption') {
       if (r.status === 'paid' || r.status === 'confirmed') return 'Already paid out, so it cannot be reverted';
       if (r.status === 'disputed') return 'Marked paid and disputed. Resolve it from Disputes';

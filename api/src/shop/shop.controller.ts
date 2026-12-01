@@ -12,6 +12,8 @@ import { PerksService } from '../perks/perks.service';
 import { OffersService, Segment } from '../offers/offers.service';
 import { ReportsService } from '../reports/reports.service';
 import { ProductInput, ProductsService } from '../products/products.service';
+import { ReturnsService } from '../returns/returns.service';
+import { timingsFor } from '../returns/settings';
 
 /** Work type code; the list lives in the professions table (editable by Super Admin). */
 const profession = z.string().regex(/^[a-z][a-z0-9_]{1,29}$/);
@@ -53,7 +55,7 @@ export class ShopRegisterController {
 export class ShopController {
   constructor(
     private shops: ShopService, private points: PointsService, private redeem: RedeemService, private perks: PerksService,
-    private offers: OffersService, private reports: ReportsService, private productsSvc: ProductsService,
+    private offers: OffersService, private reports: ReportsService, private productsSvc: ProductsService, private returns: ReturnsService, private db: Db,
   ) {}
 
   // ---------------------------------------------------------------- profile & settings
@@ -61,7 +63,7 @@ export class ShopController {
   async profile(@CurrentShop() s: ShopCtx) {
     const p = await this.shops.profile(s.id);
     const cfg = await this.shops.getConfig(s.id);
-    return { ...p, me: { role: s.role, canAddPoints: s.canAddPoints, canRedeem: s.canRedeem, canManual: s.canManual }, billing: s.billing, loyalty: ShopService.presentConfig(cfg), entitlements: await this.shops.entitlements(s.id) };
+    return { ...p, me: { role: s.role, canAddPoints: s.canAddPoints, canRedeem: s.canRedeem, canManual: s.canManual, canReturn: s.canReturn }, billing: s.billing, loyalty: ShopService.presentConfig(cfg), entitlements: await this.shops.entitlements(s.id), pointsRules: await this.pointsRules(s.id) };
   }
 
   @ShopRoute({ owner: true, allowPending: true }) @Patch()
@@ -93,14 +95,14 @@ export class ShopController {
   @ShopRoute({ owner: true, feature: 'staff_roles' }) @Post('staff')
   addStaff(@CurrentShop() s: ShopCtx, @CurrentUser() u: AuthUser, @Body() body: unknown) {
     return this.shops.addStaff(s.id, u.id, parse(z.object({
-      mobile: z.string(), name: z.string().min(2), canRedeem: z.boolean().optional(), canManual: z.boolean().optional(), manualDailyLimit: z.number().int().min(0).optional(),
+      mobile: z.string(), name: z.string().min(2), canRedeem: z.boolean().optional(), canManual: z.boolean().optional(), canReturn: z.boolean().optional(), manualDailyLimit: z.number().int().min(0).optional(),
     }), body));
   }
 
   @ShopRoute({ owner: true, feature: 'staff_roles' }) @Patch('staff/:userId')
   updateStaff(@CurrentShop() s: ShopCtx, @CurrentUser() u: AuthUser, @Param('userId') userId: string, @Body() body: unknown) {
     return this.shops.updateStaff(s.id, u.id, Number(userId), parse(z.object({
-      active: z.boolean().optional(), canAddPoints: z.boolean().optional(), canRedeem: z.boolean().optional(), canManual: z.boolean().optional(), manualDailyLimit: z.number().int().min(0).optional(),
+      active: z.boolean().optional(), canAddPoints: z.boolean().optional(), canRedeem: z.boolean().optional(), canManual: z.boolean().optional(), canReturn: z.boolean().optional(), manualDailyLimit: z.number().int().min(0).optional(),
     }), body));
   }
 
@@ -156,6 +158,39 @@ export class ShopController {
   reverse(@CurrentShop() s: ShopCtx, @CurrentUser() u: AuthUser, @Param('entryId') entryId: string, @Body() body: unknown) {
     const { reason } = parse(z.object({ reason: z.string().min(3).max(200) }), body);
     return this.points.reverse(s, u.id, entryId, reason);
+  }
+
+  // ---------------------------------------------------------------- returns
+  /** Lock and return timings for this shop (set by Mere Points), so the app can explain them. */
+  private async pointsRules(shopId: number) {
+    const t = await timingsFor(this.db.pool, shopId);
+    return { lockHours: t.lockHours, returnWindowDays: t.returnWindowDays, returnAutoConfirmHours: t.autoConfirmHours, returnEscalateHours: t.escalateHours };
+  }
+
+  @ShopRoute({ perm: 'canReturn' }) @Get('points/:entryId/return-preview')
+  returnPreview(@CurrentShop() s: ShopCtx, @Param('entryId') entryId: string, @Query('amountRupees') amount: string) {
+    return this.returns.preview(s, entryId, Number(amount));
+  }
+
+  @ShopRoute({ perm: 'canReturn' }) @Post('points/:entryId/return')
+  createReturn(@CurrentShop() s: ShopCtx, @CurrentUser() u: AuthUser, @Param('entryId') entryId: string, @Body() body: unknown) {
+    return this.returns.create(s, u.id, entryId, parse(z.object({ amountRupees: z.number().positive().max(10_000_000), note: z.string().trim().max(200).optional() }), body));
+  }
+
+  @ShopRoute() @Get('returns')
+  listReturns(@CurrentShop() s: ShopCtx, @Query('status') status?: string) {
+    return this.returns.listForShop(s.id, { status });
+  }
+
+  @ShopRoute({ perm: 'canReturn' }) @Post('returns/:id/withdraw')
+  withdrawReturn(@CurrentShop() s: ShopCtx, @CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: unknown) {
+    const b = parse(z.object({ note: z.string().trim().max(200).optional() }), body ?? {});
+    return this.returns.withdraw(s, u.id, id, b.note);
+  }
+
+  @ShopRoute({ perm: 'canReturn' }) @Post('returns/:id/edit')
+  editReturn(@CurrentShop() s: ShopCtx, @CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: unknown) {
+    return this.returns.edit(s, u.id, id, parse(z.object({ amountRupees: z.number().positive().max(10_000_000), note: z.string().trim().max(200).optional() }), body));
   }
 
   @ShopRoute() @Get('transactions')

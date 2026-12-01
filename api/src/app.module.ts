@@ -36,6 +36,7 @@ import { NotificationsService } from './notifications/notifications.service';
 import { PushService } from './notifications/push.service';
 import { CustomerNotificationsController, ShopNotificationsController } from './notifications/notifications.controller';
 import { DuesService } from './dues/dues.service';
+import { ReturnsService } from './returns/returns.service';
 import { CustomerDuesController, ShopDuesController } from './dues/dues.controller';
 
 @Module({
@@ -46,7 +47,7 @@ import { CustomerDuesController, ShopDuesController } from './dues/dues.controll
   providers: [
     Db, SmsService, AuthService, ShopService, PointsService, RedeemService, OffersService, ReportsService,
     CustomerService, MilestoneService, AdminService, AdminTransactionsService, AdminAuthService, BillingService, ExpiryService, SchedulerService,
-    ProductsService, UploadsService, AdsService, NotificationsService, PushService, DuesService, PerksService,
+    ProductsService, UploadsService, AdsService, NotificationsService, PushService, DuesService, PerksService, ReturnsService,
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_FILTER, useClass: AllErrorsFilter },
   ],

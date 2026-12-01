@@ -13,6 +13,8 @@ export const pg = new Pool({ connectionString: process.env.DATABASE_URL });
 
 export async function boot() {
   await migrate(process.env.DATABASE_URL, { reset: true });
+  // Most tests redeem points right after earning them: no lock unless a test turns it on (see returns.spec.ts).
+  await pg.query(`UPDATE platform_settings SET value = '0' WHERE key = 'points_lock_hours'`);
   app = await createApp();
   await app.init();
   http = () => request.agent(app.getHttpServer());
@@ -97,10 +99,12 @@ export async function assertLedgerInvariants() {
     SELECT w.customer_id, w.shop_id, w.balance_points, w.held_points,
            COALESCE((SELECT sum(points_remaining) FROM point_lots l WHERE l.customer_id = w.customer_id AND l.shop_id = w.shop_id AND (l.expires_at IS NULL OR l.expires_at > now())), 0) AS lots,
            COALESCE((SELECT sum(points) FROM redemptions r WHERE r.customer_id = w.customer_id AND r.shop_id = w.shop_id AND r.status IN ('held','paid','disputed')), 0) AS open_red,
+           COALESCE((SELECT sum(held_points) FROM bill_returns x WHERE x.customer_id = w.customer_id AND x.shop_id = w.shop_id AND x.status IN ('pending','disputed','escalated')), 0) AS open_ret,
+           w.return_held_points,
            (SELECT balance_after FROM ledger_entries le WHERE le.customer_id = w.customer_id AND le.shop_id = w.shop_id ORDER BY id DESC LIMIT 1) AS last_ledger,
            COALESCE((SELECT sum(points) FROM ledger_entries le WHERE le.customer_id = w.customer_id AND le.shop_id = w.shop_id), 0) AS ledger_sum
       FROM wallets w`)).rows.filter((r) =>
-        Number(r.balance_points) !== Number(r.lots) || Number(r.held_points) !== Number(r.open_red) ||
+        Number(r.balance_points) !== Number(r.lots) || Number(r.held_points) !== Number(r.open_red) || Number(r.return_held_points) !== Number(r.open_ret) ||
         (r.last_ledger !== null && Number(r.last_ledger) !== Number(r.balance_points)) || Number(r.ledger_sum) !== Number(r.balance_points));
   if (bad.length) throw new Error('Ledger invariant broken: ' + JSON.stringify(bad, null, 1));
 }

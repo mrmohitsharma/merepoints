@@ -249,7 +249,7 @@ export class ShopService {
   }
 
   // ------------------------------------------------------------ staff
-  async addStaff(shopId: number, ownerId: number, s: { mobile: string; name: string; canRedeem?: boolean; canManual?: boolean; manualDailyLimit?: number }) {
+  async addStaff(shopId: number, ownerId: number, s: { mobile: string; name: string; canRedeem?: boolean; canManual?: boolean; canReturn?: boolean; manualDailyLimit?: number }) {
     const mobile = normalizeMobile(s.mobile);
     return this.db.tx(async (c) => {
       const u = (await c.query(
@@ -258,26 +258,26 @@ export class ShopService {
       )).rows[0];
       await this.billing.assertStaffSlot(c, shopId, u.id);
       await c.query(
-        `INSERT INTO shop_members (shop_id, user_id, role, can_add_points, can_redeem, can_manual, manual_daily_limit)
-         VALUES ($1,$2,'staff',TRUE,$3,$4,$5)
+        `INSERT INTO shop_members (shop_id, user_id, role, can_add_points, can_redeem, can_manual, manual_daily_limit, can_return)
+         VALUES ($1,$2,'staff',TRUE,$3,$4,$5,$6)
          ON CONFLICT (shop_id, user_id) DO UPDATE SET active = TRUE, can_redeem = EXCLUDED.can_redeem,
-           can_manual = EXCLUDED.can_manual, manual_daily_limit = EXCLUDED.manual_daily_limit
+           can_manual = EXCLUDED.can_manual, manual_daily_limit = EXCLUDED.manual_daily_limit, can_return = EXCLUDED.can_return
          WHERE shop_members.role = 'staff'`,
-        [shopId, u.id, s.canRedeem ?? true, s.canManual ?? false, s.manualDailyLimit ?? 500],
+        [shopId, u.id, s.canRedeem ?? true, s.canManual ?? false, s.manualDailyLimit ?? 500, s.canReturn ?? false],
       );
       await this.audit(c, ownerId, shopId, 'staff.add', 'user', u.id, s);
       return { userId: u.id };
     });
   }
 
-  async updateStaff(shopId: number, ownerId: number, userId: number, p: { active?: boolean; canAddPoints?: boolean; canRedeem?: boolean; canManual?: boolean; manualDailyLimit?: number }) {
+  async updateStaff(shopId: number, ownerId: number, userId: number, p: { active?: boolean; canAddPoints?: boolean; canRedeem?: boolean; canManual?: boolean; canReturn?: boolean; manualDailyLimit?: number }) {
     return this.db.tx(async (c) => {
       const r = await c.query(
         `UPDATE shop_members SET
            active = COALESCE($3, active), can_add_points = COALESCE($4, can_add_points), can_redeem = COALESCE($5, can_redeem),
-           can_manual = COALESCE($6, can_manual), manual_daily_limit = COALESCE($7, manual_daily_limit)
+           can_manual = COALESCE($6, can_manual), manual_daily_limit = COALESCE($7, manual_daily_limit), can_return = COALESCE($8, can_return)
          WHERE shop_id = $1 AND user_id = $2 AND role = 'staff'`,
-        [shopId, userId, p.active ?? null, p.canAddPoints ?? null, p.canRedeem ?? null, p.canManual ?? null, p.manualDailyLimit ?? null],
+        [shopId, userId, p.active ?? null, p.canAddPoints ?? null, p.canRedeem ?? null, p.canManual ?? null, p.manualDailyLimit ?? null, p.canReturn ?? null],
       );
       if (!r.rowCount) throw E.notFound('Staff member');
       await this.audit(c, ownerId, shopId, 'staff.update', 'user', userId, p);
@@ -287,7 +287,7 @@ export class ShopService {
 
   listStaff(shopId: number) {
     return this.db.many(
-      `SELECT u.id, u.name, u.mobile, m.role, m.active, m.can_add_points, m.can_redeem, m.can_manual, m.manual_daily_limit,
+      `SELECT u.id, u.name, u.mobile, m.role, m.active, m.can_add_points, m.can_redeem, m.can_manual, m.can_return, m.manual_daily_limit,
               (SELECT count(*)::int FROM ledger_entries le
                 WHERE le.shop_id = m.shop_id AND le.created_by = m.user_id AND le.created_at > now() - interval '7 days') AS entries_7d
          FROM shop_members m JOIN users u ON u.id = m.user_id

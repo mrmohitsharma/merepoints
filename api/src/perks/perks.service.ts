@@ -37,7 +37,7 @@ export class PerksService {
 
   async spend12m(q: Q, shopId: number, customerId: number) {
     const r = await q.query(
-      `SELECT COALESCE(sum(amount_paise), 0)::bigint AS s FROM bills
+      `SELECT COALESCE(sum(amount_paise - returned_paise), 0)::bigint AS s FROM bills
         WHERE shop_id = $1 AND customer_id = $2 AND reversed_at IS NULL AND created_at > now() - interval '365 days'`, [shopId, customerId]);
     return Number(r.rows[0].s);
   }
@@ -64,9 +64,11 @@ export class PerksService {
       `SELECT g.id, g.kind, g.target, g.period_days, g.bonus_points, g.starts_on, w.no AS window_no,
               (g.starts_on + (w.no + 1) * g.period_days) AS win_end,
               (SELECT count(*)::int FROM bills b WHERE b.shop_id = g.shop_id AND b.customer_id = $2 AND b.reversed_at IS NULL AND b.created_at >= g.starts_at
+                  AND b.unlocks_at <= now() AND b.amount_paise > b.returned_paise
                   AND (b.created_at AT TIME ZONE 'Asia/Kolkata')::date >= g.starts_on + w.no * g.period_days
                   AND (b.created_at AT TIME ZONE 'Asia/Kolkata')::date <  g.starts_on + (w.no + 1) * g.period_days) AS visits,
-              (SELECT COALESCE(sum(b.amount_paise), 0)::bigint FROM bills b WHERE b.shop_id = g.shop_id AND b.customer_id = $2 AND b.reversed_at IS NULL AND b.created_at >= g.starts_at
+              (SELECT COALESCE(sum(b.amount_paise - b.returned_paise), 0)::bigint FROM bills b WHERE b.shop_id = g.shop_id AND b.customer_id = $2 AND b.reversed_at IS NULL AND b.created_at >= g.starts_at
+                  AND b.unlocks_at <= now()
                   AND (b.created_at AT TIME ZONE 'Asia/Kolkata')::date >= g.starts_on + w.no * g.period_days
                   AND (b.created_at AT TIME ZONE 'Asia/Kolkata')::date <  g.starts_on + (w.no + 1) * g.period_days) AS spend_paise,
               EXISTS (SELECT 1 FROM goal_awards a WHERE a.goal_id = g.id AND a.customer_id = $2 AND a.window_no = w.no) AS awarded
@@ -82,7 +84,7 @@ export class PerksService {
    * in the current period and returns them so the caller can credit the bonus points.
    */
   async dueGoals(q: Q, shopId: number, customerId: number) {
-    const due: { goalId: number; label: string; points: number }[] = [];
+    const due: { goalId: number; awardId: number; label: string; points: number }[] = [];
     for (const g of await this.goalsWithProgress(q, shopId, customerId)) {
       if (g.awarded) continue;
       const done = g.kind === 'visits' ? Number(g.visits) : Number(g.spend_paise);
@@ -90,7 +92,7 @@ export class PerksService {
       const ins = await q.query(
         `INSERT INTO goal_awards (goal_id, shop_id, customer_id, window_no, points) VALUES ($1,$2,$3,$4,$5)
          ON CONFLICT (goal_id, customer_id, window_no) DO NOTHING RETURNING id`, [g.id, shopId, customerId, g.window_no, g.bonus_points]);
-      if (ins.rowCount) due.push({ goalId: g.id, label: goalLabel(g), points: g.bonus_points });
+      if (ins.rowCount) due.push({ goalId: g.id, awardId: Number(ins.rows[0].id), label: goalLabel(g), points: g.bonus_points });
     }
     return due;
   }

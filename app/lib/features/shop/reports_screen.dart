@@ -10,6 +10,7 @@ import '../../core/api.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import 'returns_screen.dart';
 import 'transactions_screen.dart';
 
 class ReportsScreen extends StatefulWidget {
@@ -137,6 +138,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 WhiteCard(
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TransactionsScreen())),
                   child: const Row(children: [Icon(Icons.list_alt, color: VP.blue), SizedBox(width: 10), Expanded(child: Text('All entries', style: TextStyle(fontWeight: FontWeight.w700))), Icon(Icons.chevron_right)]),
+                ),
+                const SizedBox(height: 10),
+                WhiteCard(
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReturnsScreen())),
+                  child: const Row(children: [Icon(Icons.undo, color: VP.blue), SizedBox(width: 10), Expanded(child: Text('Bill returns', style: TextStyle(fontWeight: FontWeight.w700))), Icon(Icons.chevron_right)]),
                 ),
               ]);
             },

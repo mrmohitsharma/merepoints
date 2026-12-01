@@ -16,6 +16,7 @@ export interface ShopCtx {
   canAddPoints: boolean;
   canRedeem: boolean;
   canManual: boolean;
+  canReturn: boolean;
   manualDailyLimit: number;
   billing: BillingState;
 }
@@ -26,7 +27,7 @@ export const Public = () => SetMetadata(PUBLIC, true);
 /** Marks a route as shop-scoped. Needs header X-Shop-Id and an active membership. */
 export const SHOP = 'shop';
 /** feature: the shop's package must include this feature key (see billing/entitlements.ts). A lapsed plan falls back to the free package, it never locks the shop out. */
-export type ShopRequirement = { owner?: boolean; perm?: 'canAddPoints' | 'canRedeem' | 'canManual'; allowPending?: boolean; writes?: boolean; feature?: string };
+export type ShopRequirement = { owner?: boolean; perm?: 'canAddPoints' | 'canRedeem' | 'canManual' | 'canReturn'; allowPending?: boolean; writes?: boolean; feature?: string };
 export const ShopRoute = (req: ShopRequirement = {}) => SetMetadata(SHOP, req);
 
 /** Super-admin routes. Needs an admin token (username + password login) with one of these roles. */
@@ -82,7 +83,7 @@ export class AuthGuard implements CanActivate {
       if (!Number.isInteger(shopId) || shopId <= 0) throw E.bad('SHOP_REQUIRED', 'X-Shop-Id header is required');
       // One PK lookup per request; cheap enough at this scale, no cache to go stale when staff are removed.
       const m = await this.db.one(
-        `SELECT s.id, s.status, m.role, m.can_add_points, m.can_redeem, m.can_manual, m.manual_daily_limit,
+        `SELECT s.id, s.status, m.role, m.can_add_points, m.can_redeem, m.can_manual, m.can_return, m.manual_daily_limit,
                 ${billingStateSql('ss')} AS billing
            FROM shop_members m JOIN shops s ON s.id = m.shop_id
            LEFT JOIN shop_subscriptions ss ON ss.shop_id = s.id
@@ -98,6 +99,7 @@ export class AuthGuard implements CanActivate {
         canAddPoints: isOwner || m.can_add_points,
         canRedeem: isOwner || m.can_redeem,
         canManual: isOwner || m.can_manual,
+        canReturn: isOwner || m.can_return,
         manualDailyLimit: m.manual_daily_limit,
         billing: m.billing,
       };

@@ -7,14 +7,15 @@ import { MilestoneService } from './milestone.service';
 import { makeQr } from './qr';
 import { eraseCustomerAccount } from './erase';
 import { PerksService } from '../perks/perks.service';
-import { mixedRatesSql, worthPaiseSql } from '../points/ledger';
+import { lockedPointsSql, mixedRatesSql, nextUnlockSql, worthPaiseSql } from '../points/ledger';
+import { ReturnsService } from '../returns/returns.service';
 import { RedeemService } from '../redeem/redeem.service';
 
 const LANGS = ['en', 'hi', 'ta', 'bn', 'kn', 'ml', 'gu', 'pa'] as const;
 
 @Injectable()
 export class CustomerService {
-  constructor(private db: Db, private milestones: MilestoneService, private redeem: RedeemService, private products: ProductsService, private perks: PerksService) {}
+  constructor(private db: Db, private milestones: MilestoneService, private redeem: RedeemService, private products: ProductsService, private perks: PerksService, private returns: ReturnsService) {}
 
   async register(userId: number, p: {
     name: string; profession?: string; professions?: string[]; city?: string; area?: string; state?: string; pincode?: string;
@@ -77,6 +78,7 @@ export class CustomerService {
     const cust = await this.requireCustomer(userId);
     const cards = await this.db.many(
       `SELECT w.shop_id, s.name, s.logo_url, w.balance_points, w.held_points, w.earned_points, w.redeemed_points, w.last_visit_at,
+              w.return_held_points, w.owed_points, ${lockedPointsSql('w')} AS locked_points, ${nextUnlockSql('w')} AS next_unlock,
               lc.point_value_paise, lc.min_redeem_points, lc.reward_bps,
               ${worthPaiseSql('w')} AS worth_paise, ${mixedRatesSql('w')} AS mixed_rates,
               o.name AS offer_name, o.multiplier_x100, upper(o.period) AS offer_ends,
@@ -99,13 +101,16 @@ export class CustomerService {
       shopsCount: cards.length,
       milestones: await this.milestones.window(cust),
       pending: await this.redeem.pendingForCustomer(userId),
+      returns: (await this.returns.listForCustomer(userId)).filter((r) => r.open),
       cards: cards.map((c) => ({
         shopId: c.shop_id, name: c.name, logoUrl: c.logo_url,
         points: Number(c.balance_points), onHold: Number(c.held_points),
+        locked: Number(c.locked_points), available: Math.max(0, Number(c.balance_points) - Number(c.locked_points)), nextUnlockAt: c.next_unlock,
+        returnHeld: Number(c.return_held_points), owed: Number(c.owed_points),
         pointValueRupees: c.point_value_paise / 100,
         valueRupees: Number(c.worth_paise) / 100, mixedRates: !!c.mixed_rates,
-        canRedeem: Number(c.balance_points) >= c.min_redeem_points,
-        toRedeem: Math.max(0, c.min_redeem_points - Number(c.balance_points)),
+        canRedeem: Number(c.balance_points) - Number(c.locked_points) >= c.min_redeem_points,
+        toRedeem: Math.max(0, c.min_redeem_points - (Number(c.balance_points) - Number(c.locked_points))),
         expiring: c.expiring_points ? { points: c.expiring_points, on: c.expiring_at } : null,
         offer: c.offer_name ? { name: c.offer_name, multiplier: c.multiplier_x100 / 100, endsAt: c.offer_ends } : null,
         cheapestAffordableGift: c.cheapest_affordable_gift,
@@ -116,7 +121,8 @@ export class CustomerService {
   async shopCard(userId: number, shopId: number) {
     await this.requireCustomer(userId);
     const w = await this.db.one(
-      `SELECT w.*, s.name, s.logo_url, s.address_line, s.city, lc.point_value_paise, lc.reward_bps, lc.reward_slabs, lc.min_redeem_points,
+      `SELECT w.*, s.name, s.logo_url, s.address_line, s.city, s.phone AS shop_phone, lc.point_value_paise, lc.reward_bps, lc.reward_slabs, lc.min_redeem_points,
+              ${lockedPointsSql('w')} AS locked_points, ${nextUnlockSql('w')} AS next_unlock,
               ${worthPaiseSql('w')} AS worth_paise, ${mixedRatesSql('w')} AS mixed_rates
          FROM wallets w JOIN shops s ON s.id = w.shop_id JOIN loyalty_configs lc ON lc.id = s.current_config_id
         WHERE w.customer_id = $1 AND w.shop_id = $2`, [userId, shopId],
@@ -125,13 +131,16 @@ export class CustomerService {
     const gifts = await this.db.many(
       `SELECT id, name, photo_url, points_cost, stock > 0 AS in_stock FROM products WHERE shop_id = $1 AND kind = 'redeem' AND active AND visible ORDER BY points_cost`, [shopId],
     );
-    const [history, products] = await Promise.all([this.history(userId, { shopId, limit: 20 }), this.products.forShop(shopId, userId)]);
+    const [history, products, returns] = await Promise.all([this.history(userId, { shopId, limit: 20 }), this.products.forShop(shopId, userId), this.returns.listForCustomer(userId)]);
+    const available = Math.max(0, Number(w.balance_points) - Number(w.locked_points));
     return {
       shop: { id: shopId, name: w.name, logoUrl: w.logo_url, address: `${w.address_line}, ${w.city}`, rewardPercent: w.reward_bps / 100, rewardSlabs: presentSlabs(w.reward_slabs), pointValueRupees: w.point_value_paise / 100 },
       points: Number(w.balance_points), onHold: Number(w.held_points), earned: Number(w.earned_points), redeemed: Number(w.redeemed_points),
+      locked: Number(w.locked_points), available, nextUnlockAt: w.next_unlock, returnHeld: Number(w.return_held_points), owed: Number(w.owed_points),
+      returns: returns.filter((r) => r.shop.id === shopId),
       valueRupees: Number(w.worth_paise) / 100, mixedRates: !!w.mixed_rates,
-      minRedeem: w.min_redeem_points, canRedeem: Number(w.balance_points) >= w.min_redeem_points,
-      gifts: gifts.map((g) => ({ ...g, canTake: g.in_stock && Number(w.balance_points) >= g.points_cost, needMore: Math.max(0, g.points_cost - Number(w.balance_points)) })),
+      minRedeem: w.min_redeem_points, canRedeem: available >= w.min_redeem_points,
+      gifts: gifts.map((g) => ({ ...g, canTake: g.in_stock && available >= g.points_cost, needMore: Math.max(0, g.points_cost - available) })),
       products: { redeem: products.filter((p) => p.kind === 'redeem'), earn: products.filter((p) => p.kind === 'earn') },
       history: history.items,
       perks: await this.perks.perksForShop(shopId, userId),
@@ -183,12 +192,17 @@ export class CustomerService {
       `SELECT le.id, le.public_id, le.type, le.points, le.value_paise, le.reason, le.remarks, le.created_at,
               s.id AS shop_id, s.name AS shop_name, b.amount_paise, b.invoice_no, b.base_points,
               r.status AS redemption_status, r.method AS redemption_method, r.public_id AS redemption_id,
-              rev.public_id AS reversed_by
+              rev.public_id AS reversed_by, lot.unlocks_at,
+              rt.public_id AS return_id, rt.status AS return_status, rt.amount_paise AS return_paise, rt.points AS return_points, b.returned_paise
          FROM ledger_entries le
          JOIN shops s ON s.id = le.shop_id
          LEFT JOIN bills b ON b.id = le.bill_id
          LEFT JOIN redemptions r ON r.id = le.redemption_id
          LEFT JOIN ledger_entries rev ON rev.reverses_id = le.id
+         LEFT JOIN point_lots lot ON lot.source_entry_id = le.id
+         LEFT JOIN LATERAL (SELECT public_id, status, amount_paise, points FROM bill_returns x
+                             WHERE x.id = le.return_id OR (le.return_id IS NULL AND le.type = 'earn_bill' AND x.bill_id = le.bill_id)
+                             ORDER BY x.id DESC LIMIT 1) rt ON TRUE
         WHERE ${where}
         ORDER BY le.created_at DESC, le.id DESC
         LIMIT $${params.length}`, params,
@@ -200,6 +214,9 @@ export class CustomerService {
       bill: r.amount_paise ? { amountRupees: Number(r.amount_paise) / 100, invoiceNo: r.invoice_no, offerBonus: r.base_points != null && r.points > r.base_points } : null,
       redemption: r.redemption_id ? { id: r.redemption_id, status: r.redemption_status, method: r.redemption_method } : null,
       reason: r.reason, remarks: r.remarks, reversedBy: r.reversed_by,
+      lockedUntil: r.unlocks_at && new Date(r.unlocks_at) > new Date() ? r.unlocks_at : null,
+      // "Return" tag: the latest return on this bill (or the return this row belongs to).
+      return: r.return_id ? { id: r.return_id, status: r.return_status, returnRupees: Number(r.return_paise) / 100, points: r.return_points, billReturnedRupees: Number(r.returned_paise ?? 0) / 100 } : null,
     }));
     const last = rows[limit - 1];
     return { items, next: more && last ? `${new Date(last.created_at).toISOString()}_${last.id}` : null };

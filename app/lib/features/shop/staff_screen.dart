@@ -49,6 +49,7 @@ class _StaffScreenState extends State<StaffScreen> {
                       _PermToggle(label: 'Can add points (bills)', value: m['can_add_points'] != false, onChanged: (v) => _patch(context, m, {'canAddPoints': v}, reload)),
                       _PermToggle(label: 'Can redeem', value: m['can_redeem'] == true, onChanged: (v) => _patch(context, m, {'canRedeem': v}, reload)),
                       _PermToggle(label: 'Manual points (≤ ${m['manual_daily_limit']}/day)', value: m['can_manual'] == true, onChanged: (v) => _patch(context, m, {'canManual': v}, reload)),
+                      _PermToggle(label: 'Can raise returns on bills', value: m['can_return'] == true, onChanged: (v) => _patch(context, m, {'canReturn': v}, reload)),
                       Align(
                         alignment: Alignment.centerLeft,
                         child: TextButton.icon(
@@ -150,6 +151,7 @@ class _AddStaffSheetState extends State<_AddStaffSheet> {
   final _name = TextEditingController();
   bool _redeem = true;
   bool _manual = false;
+  bool _return = false;
   final _limit = TextEditingController(text: '500');
 
   @override
@@ -163,13 +165,14 @@ class _AddStaffSheetState extends State<_AddStaffSheet> {
           TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Name')),
           SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Can redeem points'), value: _redeem, onChanged: (v) => setState(() => _redeem = v)),
           SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Can give manual points'), value: _manual, onChanged: (v) => setState(() => _manual = v)),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Can raise returns on bills'), value: _return, onChanged: (v) => setState(() => _return = v)),
           if (_manual) TextField(controller: _limit, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly], decoration: const InputDecoration(labelText: 'Manual points limit per day')),
           const SizedBox(height: 16),
           BusyButton(
             label: 'Add staff',
             onPressed: () async {
               await context.read<ApiClient>().spost('staff', {
-                'mobile': _mobile.text, 'name': _name.text.trim(), 'canRedeem': _redeem, 'canManual': _manual,
+                'mobile': _mobile.text, 'name': _name.text.trim(), 'canRedeem': _redeem, 'canManual': _manual, 'canReturn': _return,
                 'manualDailyLimit': int.tryParse(_limit.text) ?? 500,
               });
               if (context.mounted) Navigator.pop(context, true);

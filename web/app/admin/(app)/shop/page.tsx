@@ -7,7 +7,7 @@ import { ArrowLeft, CalendarPlus, CheckCircle2, MessageSquare, PauseCircle, Penc
 import { Async, Badge, Button, Card, Field, Input, MapBadge, MapPin, Modal, Note, PageHeader, Select, Stat, Table, Textarea, useAsync, useToast } from '@/components/ui';
 import { adminApi } from '@/lib/api';
 import { useAdmin } from '@/lib/admin';
-import { DeleteShopDialog, EditShopDialog } from '@/components/shop-admin';
+import { DeleteShopDialog, EditShopDialog, PointsTimingsCard } from '@/components/shop-admin';
 import { TransactionsView } from '@/components/transactions-admin';
 import { limitText, LIMIT_LABELS, Limits } from '@/lib/packages';
 import { actionLabel, BILLING, date, dateTime, inr, inrShort, mobile, pts, SHOP_STATUS } from '@/lib/format';
@@ -55,7 +55,7 @@ function Detail() {
     <>
       <Link href="/admin/shops/" className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-brand"><ArrowLeft size={16} /> Shops</Link>
       <Async state={d}>
-        {({ shop: s, loyalty, totals, staff, billing, activity, nearbyShops }: any) => (
+        {({ shop: s, loyalty, totals, staff, billing, activity, nearbyShops, pointsTimings }: any) => (
           <>
             <PageHeader
               title={<span className="flex flex-wrap items-center gap-3">{s.name} <MapBadge map={SHOP_STATUS} value={s.status} />{s.status === 'approved' && <MapBadge map={BILLING} value={billing.state} />}</span>}
@@ -89,7 +89,7 @@ function Detail() {
                   <Stat label="Customers" value={pts(totals.customers)} />
                   <Stat label="Sales with points" value={inrShort(totals.purchase_rupees)} sub={`${pts(totals.bills)} bills`} />
                   <Stat label="Points given" value={pts(totals.points_issued)} sub={`${pts(totals.points_redeemed)} redeemed`} />
-                  <Stat label="Points outstanding" value={pts(totals.points_outstanding)} sub={totals.open_disputes ? `${totals.open_disputes} open disputes` : undefined} tone={totals.open_disputes ? 'bad' : undefined} />
+                  <Stat label="Points outstanding" value={pts(totals.points_outstanding)} sub={[totals.open_disputes ? `${totals.open_disputes} open disputes` : '', totals.open_returns ? `${totals.open_returns} open returns` : ''].filter(Boolean).join(' · ') || undefined} tone={totals.open_disputes ? 'bad' : undefined} />
                 </div>
                 <Card title="Owner & registration">
                   <dl className="grid gap-4 text-sm sm:grid-cols-2">
@@ -114,6 +114,7 @@ function Detail() {
                     </dl>
                   </Card>
                 )}
+                <PointsTimingsCard shopId={id} t={pointsTimings} canEdit={can('owner', 'ops')} onSaved={() => d.reload(true)} />
                 <Card title="Staff">
                   <Table rows={staff} rowKey={(r: any) => r.user_id} cols={[
                     { key: 'n', label: 'Name', render: (r: any) => <span className="font-medium">{r.name}</span> },

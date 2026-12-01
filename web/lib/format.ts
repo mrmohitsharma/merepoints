@@ -85,6 +85,10 @@ export const LEDGER: Record<string, { label: string; tone: 'ok' | 'bad' | 'muted
   expiry: { label: 'Expired', tone: 'muted' },
   admin_add: { label: 'Added by Mere Points', tone: 'brand' },
   admin_deduct: { label: 'Taken by Mere Points', tone: 'bad' },
+  return_hold: { label: 'Return: points on hold', tone: 'amber' },
+  return_release: { label: 'Return withdrawn', tone: 'muted' },
+  return_apply: { label: 'Return done', tone: 'bad' },
+  owed_recovery: { label: 'Owed points cut', tone: 'muted' },
 };
 
 export const REDEMPTION: Record<string, { label: string; tone: 'ok' | 'bad' | 'muted' | 'brand' | 'amber' }> = {
@@ -93,6 +97,16 @@ export const REDEMPTION: Record<string, { label: string; tone: 'ok' | 'bad' | 'm
   confirmed: { label: 'Received', tone: 'ok' },
   disputed: { label: 'Not received', tone: 'bad' },
   cancelled: { label: 'Cancelled', tone: 'muted' },
+};
+
+/** Bill return status, as Super Admin and the shop see it. */
+export const RETURN_STATUS: Record<string, { label: string; tone: 'ok' | 'bad' | 'muted' | 'brand' | 'amber' }> = {
+  pending: { label: 'Waiting for customer', tone: 'amber' },
+  disputed: { label: 'Customer disputes', tone: 'bad' },
+  escalated: { label: 'With support', tone: 'bad' },
+  applied: { label: 'Done', tone: 'ok' },
+  withdrawn: { label: 'Withdrawn by shop', tone: 'muted' },
+  rejected: { label: 'Rejected by support', tone: 'muted' },
 };
 
 export const BILLING: Record<string, { label: string; tone: 'ok' | 'bad' | 'muted' | 'brand' | 'amber' }> = {
@@ -105,6 +119,9 @@ export const BILLING: Record<string, { label: string; tone: 'ok' | 'bad' | 'mute
 
 /** Audit log actions in plain words. */
 const ACTIONS: Record<string, string> = {
+  'return.create': 'Bill return raised', 'return.edit': 'Bill return amount changed', 'return.withdraw': 'Bill return withdrawn', 'return.dispute': 'Customer disputed a return',
+  'return.escalate': 'Return sent to support', 'return.apply': 'Bill return done', 'return.reject': 'Bill return rejected by support',
+  'shop.points_timings': 'Points lock / return timings changed', 'points.goal_takeback': 'Goal bonus taken back',
   'shop.register': 'Shop registered', 'shop.approved': 'Shop approved', 'shop.rejected': 'Registration rejected', 'shop.suspended': 'Shop suspended',
   'shop.update': 'Shop details changed', 'config.update': 'Loyalty rules changed', 'staff.add': 'Staff added', 'staff.update': 'Staff changed',
   'customer.block': 'Customer blocked', 'customer.unblock': 'Customer unblocked', 'sms.credit': 'SMS credits added', 'sms.broadcast': 'SMS sent to customers',

@@ -19,6 +19,7 @@ import 'product_detail_screen.dart';
 import 'my_qr_screen.dart';
 import 'notifications_screen.dart';
 import 'received_sheet.dart';
+import 'return_sheet.dart';
 import 'rewards_widgets.dart';
 import 'shop_card_screen.dart';
 
@@ -169,6 +170,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
     final cards = (h['cards'] as List).cast<Map<String, dynamic>>();
     final offerCard = cards.where((c) => c['offer'] != null).firstOrNull;
     final pendingHeld = (h['pending'] as List).cast<Map<String, dynamic>>();
+    final openReturns = ((h['returns'] as List?) ?? const []).cast<Map<String, dynamic>>();
     return Scaffold(
       body: RefreshIndicator(
         onRefresh: _load,
@@ -237,6 +239,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> with WidgetsBin
                     ]),
                   ),
                 ),
+              for (final r in openReturns) ReturnBanner(r: r, onChanged: () => _load(quiet: true)),
               if (offerCard != null)
                 WhiteCard(
                   color: VP.navy,
@@ -326,6 +329,10 @@ class _CardNote extends StatelessWidget {
     final exp = card['expiring'] as Map<String, dynamic>?;
     if (exp != null) return Text('${pts(asNum(exp['points']))} points expire on ${dayMonth(exp['on'])}', style: const TextStyle(fontSize: 13, color: VP.red, fontWeight: FontWeight.w600));
     if (asNum(card['onHold']) > 0) return Text('${pts(asNum(card['onHold']))} on hold for a redemption', style: const TextStyle(fontSize: 13, color: VP.amberText, fontWeight: FontWeight.w600));
+    if (asNum(card['returnHeld']) > 0) return Text('${pts(asNum(card['returnHeld']))} on hold for a bill return', style: const TextStyle(fontSize: 13, color: VP.amberText, fontWeight: FontWeight.w600));
+    if (asNum(card['locked']) > 0 && card['canRedeem'] != true) {
+      return Text('${pts(asNum(card['locked']))} new points usable from ${shortDate(card['nextUnlockAt'])}', style: const TextStyle(fontSize: 13, color: VP.amberText, fontWeight: FontWeight.w600));
+    }
     if (card['canRedeem'] == true) {
       final gift = card['cheapestAffordableGift'];
       return Text(gift != null ? 'Can redeem now · gifts from ${pts(asNum(gift))} pts' : 'Can redeem now · ${rupees(asNum(card['valueRupees']))}', style: const TextStyle(fontSize: 13, color: VP.green, fontWeight: FontWeight.w600));

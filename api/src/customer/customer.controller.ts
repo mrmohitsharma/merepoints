@@ -8,6 +8,7 @@ import { ProductsService } from '../products/products.service';
 import { AdsService } from '../ads/ads.service';
 import { Db } from '../db/db.service';
 import { ShopService } from '../shop/shop.service';
+import { ReturnsService } from '../returns/returns.service';
 
 /** Work type code; the list lives in the professions table (editable by Super Admin). */
 const profession = z.string().regex(/^[a-z][a-z0-9_]{1,29}$/);
@@ -39,7 +40,7 @@ export class PlatformController {
 
 @Controller('me')
 export class CustomerController {
-  constructor(private customers: CustomerService, private redeem: RedeemService, private productsSvc: ProductsService, private ads: AdsService) {}
+  constructor(private customers: CustomerService, private redeem: RedeemService, private productsSvc: ProductsService, private ads: AdsService, private returnsSvc: ReturnsService) {}
 
   @Post('customer')
   register(@CurrentUser() u: AuthUser, @Body() body: unknown) {
@@ -104,6 +105,21 @@ export class CustomerController {
   /** The "Received" button. */
   @Post('redemptions/:id/received')
   received(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.redeem.confirmByCustomer(u.id, id); }
+
+  // ---- returns the shop raised on the customer's bills
+  @Get('returns')
+  returns(@CurrentUser() u: AuthUser) { return this.returnsSvc.listForCustomer(u.id); }
+
+  @Post('returns/:id/accept')
+  acceptReturn(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.returnsSvc.accept(u.id, id); }
+
+  @Post('returns/:id/dispute')
+  disputeReturn(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: any) {
+    return this.returnsSvc.dispute(u.id, id, typeof body?.note === 'string' ? body.note.trim().slice(0, 200) || undefined : undefined);
+  }
+
+  @Post('returns/:id/escalate')
+  escalateReturn(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.returnsSvc.escalate(u.id, id); }
 
   /** The "Not received yet" button. */
   @Post('redemptions/:id/not-received')

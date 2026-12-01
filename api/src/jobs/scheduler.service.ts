@@ -5,6 +5,8 @@ import { RedeemService } from '../redeem/redeem.service';
 import { ExpiryService } from './expiry.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { billingStateSql } from '../billing/state';
+import { PointsService } from '../points/points.service';
+import { ReturnsService } from '../returns/returns.service';
 
 type Job = { name: string; everyMs: number; run: () => Promise<unknown> };
 
@@ -18,7 +20,7 @@ export class SchedulerService implements OnApplicationBootstrap, OnApplicationSh
   private readonly log = new Logger('jobs');
   private timers: NodeJS.Timeout[] = [];
 
-  constructor(private db: Db, private sms: SmsService, private redeem: RedeemService, private expiry: ExpiryService, private notifications: NotificationsService) {}
+  constructor(private db: Db, private sms: SmsService, private redeem: RedeemService, private expiry: ExpiryService, private notifications: NotificationsService, private points: PointsService, private returns: ReturnsService) {}
 
   private jobs(): Job[] {
     return [
@@ -26,6 +28,10 @@ export class SchedulerService implements OnApplicationBootstrap, OnApplicationSh
       { name: 'send-notifications', everyMs: 30_000, run: () => this.notifications.sendDue() },
       { name: 'escalate-redemptions', everyMs: 10 * 60_000, run: () => this.redeem.escalateStale() },
       { name: 'expire-points', everyMs: 60 * 60_000, run: () => this.expiry.run() },
+      // Points whose lock ended: count them for levels and goals, pay goal bonuses.
+      { name: 'unlock-points', everyMs: 5 * 60_000, run: () => this.points.unlockDue() },
+      // Returns nobody answered: apply them; disputes the shop didn't settle: send to Super Admin.
+      { name: 'bill-returns', everyMs: 5 * 60_000, run: () => this.returns.runDue() },
       { name: 'plan-reminders', everyMs: 60 * 60_000, run: () => this.planReminders() },
       // Privacy policy: OTP records are kept for 24 hours only.
       { name: 'cleanup-otps', everyMs: 60 * 60_000, run: async () => (await this.db.pool.query(`DELETE FROM otp_codes WHERE created_at < now() - interval '24 hours'`)).rowCount ?? 0 },

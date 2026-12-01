@@ -12,7 +12,8 @@ export type Shop = {
   city: string; state: string; pincode: string; address_line: string; landmark: string | null; phone: string | null; email: string | null;
   gst_number: string | null; logo_url: string | null; brands_note: string | null; sms_balance: number; lat: number; lng: number;
   categories: string[] | null; opening_hours: Record<string, string> | null;
-  me: { role: 'owner' | 'staff'; canAddPoints: boolean; canRedeem: boolean; canManual: boolean };
+  me: { role: 'owner' | 'staff'; canAddPoints: boolean; canRedeem: boolean; canManual: boolean; canReturn?: boolean };
+  pointsRules?: { lockHours: number; returnWindowDays: number; returnAutoConfirmHours: number; returnEscalateHours: number };
   billing: 'trial' | 'active' | 'grace' | 'read_only' | 'free';
   loyalty: Loyalty;
   entitlements: { planCode: string; planName: string; fellBack: boolean; features: string[]; limits: Record<string, number | null> };

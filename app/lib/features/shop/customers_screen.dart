@@ -11,6 +11,7 @@ import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import 'add_points_screen.dart';
 import 'redeem_screen.dart';
+import 'returns_screen.dart';
 import 'transactions_screen.dart';
 
 class CustomersScreen extends StatefulWidget {
@@ -248,6 +249,13 @@ class CustomerDetailScreen extends StatelessWidget {
                 sub: '${shortDate(e['created_at'])}${e['by_name'] != null ? ' · by ${e['by_name']}' : ''} · ${e['public_id']}',
                 points: asNum(e['points']).toInt(),
                 type: '${e['type']}',
+                tag: e['type'] == 'earn_bill' && e['return_status'] != null ? ReturnTag(status: '${e['return_status']}') : null,
+                onTap: e['type'] == 'earn_bill'
+                    ? () async {
+                        final changed = await showBillSheet(context, e);
+                        if (changed == true) await reload();
+                      }
+                    : null,
               ),
           ]);
         },

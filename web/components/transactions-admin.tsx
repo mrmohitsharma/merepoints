@@ -20,14 +20,18 @@ const KIND: Record<string, { label: string; tone: Tone }> = {
   admin_deduct: { label: 'Taken by Mere Points', tone: 'bad' },
   reversal: { label: 'Reversed', tone: 'bad' },
   expiry: { label: 'Expired', tone: 'muted' },
+  return: { label: 'Bill return', tone: 'bad' },
+  owed_recovery: { label: 'Owed points cut', tone: 'muted' },
 };
 const STATUS: Record<string, { label: string; tone: Tone }> = {
   reversed: { label: 'Reverted', tone: 'bad' }, held: { label: 'Not paid yet', tone: 'amber' }, paid: { label: 'Paid, waiting', tone: 'amber' },
   confirmed: { label: 'Paid out', tone: 'ok' }, disputed: { label: 'Disputed', tone: 'bad' }, cancelled: { label: 'Cancelled', tone: 'muted' },
+  pending: { label: 'Waiting for customer', tone: 'amber' }, escalated: { label: 'With support', tone: 'bad' }, applied: { label: 'Returned', tone: 'ok' },
+  withdrawn: { label: 'Withdrawn', tone: 'muted' }, rejected: { label: 'Rejected', tone: 'muted' },
 };
 const GROUPS = [
   ['', 'All'], ['given', 'Points given'], ['redeemed', 'Redeemed'], ['gifts', 'Gifts'], ['bonus', 'Extra / bonus'],
-  ['adjustments', 'Admin changes'], ['reversals', 'Reversals'], ['expiry', 'Expired'],
+  ['adjustments', 'Admin changes'], ['reversals', 'Reversals'], ['returns', 'Returns'], ['expiry', 'Expired'],
 ] as const;
 
 /** Every shop <-> customer transaction in one list. Pass shopId to scope it to one shop. Owner / Ops can revert. */

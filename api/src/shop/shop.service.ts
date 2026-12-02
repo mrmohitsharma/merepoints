@@ -56,6 +56,8 @@ export const RegisterShopInput = z.object({
     pincode: z.string().regex(/^\d{6}$/),
   }),
   loyalty: LoyaltyConfigInput,
+  /** Registering from a public shop page ("Claim this shop"): that page is linked to the shop when it is approved. */
+  claimSlug: z.string().max(90).optional(),
 });
 
 @Injectable()
@@ -78,6 +80,9 @@ export class ShopService {
          input.location.lat, input.location.lng, input.location.accuracyM],
       )).rows[0];
       await c.query('INSERT INTO shop_categories (shop_id, category) SELECT $1, unnest($2::text[])', [shop.id, cats]);
+      if (input.claimSlug) {
+        await c.query('UPDATE shops SET claim_listing_id = (SELECT id FROM seo_listings WHERE slug = $2 AND shop_id IS NULL) WHERE id = $1', [shop.id, input.claimSlug]);
+      }
       await c.query(`INSERT INTO shop_members (shop_id, user_id, role, can_manual) VALUES ($1,$2,'owner',TRUE)`, [shop.id, userId]);
       const cfg = await this.insertConfig(c, shop.id, userId, input.loyalty);
       await this.audit(c, userId, shop.id, 'shop.register', 'shop', shop.id, { name: input.name });

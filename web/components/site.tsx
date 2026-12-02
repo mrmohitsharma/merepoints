@@ -51,6 +51,7 @@ export function SiteFooter() {
             <li><Link href="/#site-experts" className="hover:text-white">Site Experts ke liye</Link></li>
             <li><Link href="/#pricing" className="hover:text-white">Pricing</Link></li>
             <li><Link href="/merchant/login/" className="hover:text-white">Shop login</Link></li>
+            <li><Link href="/explore/" className="hover:text-white">Shop directory</Link></li>
           </ul>
         </div>
         <div>

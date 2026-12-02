@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { MapPin, ShieldCheck, Smartphone, Store } from 'lucide-react';
 import { SiteFooter, SiteHeader } from '@/components/site';
 import { COMPANY } from '@/lib/company';
+import { ClaimNote } from '@/components/claim-note';
 
 export const metadata: Metadata = { title: 'Register your shop | Mere Points' };
 
@@ -19,6 +20,7 @@ export default function GetStarted() {
       <main className="mx-auto max-w-4xl px-5 py-14">
         <h1 className="text-4xl font-black tracking-tight text-soil">Apni dukaan register karein</h1>
         <p className="mt-3 text-lg text-muted">Lagbhag 10 minute. Basic package hamesha free hai, card ki zaroorat nahi.</p>
+        <ClaimNote />
         <ol className="mt-10 space-y-4">
           {steps.map(([Icon, t, s], i) => (
             <li key={t} className="flex gap-5 rounded-2xl bg-white p-6 ring-1 ring-forest/10">

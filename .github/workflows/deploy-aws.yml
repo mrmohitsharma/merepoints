@@ -39,7 +39,8 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
       - run: npm ci
       - run: npx next build
-        env: { NEXT_PUBLIC_API_URL: '${{ vars.PUBLIC_API_URL }}', NEXT_TELEMETRY_DISABLED: '1' }
+        # SEO_REQUIRED: fail the build (and skip upload) if the shop pages can't be loaded, so a deploy never removes them.
+        env: { NEXT_PUBLIC_API_URL: '${{ vars.PUBLIC_API_URL }}', NEXT_PUBLIC_GOOGLE_MAPS_KEY: '${{ vars.GOOGLE_MAPS_BROWSER_KEY }}', SEO_REQUIRED: '1', NEXT_TELEMETRY_DISABLED: '1' }
       - uses: aws-actions/configure-aws-credentials@v4
         with: { role-to-assume: '${{ vars.AWS_DEPLOY_ROLE_ARN }}', aws-region: '${{ env.AWS_REGION }}' }
       - name: Upload to S3 and refresh CloudFront

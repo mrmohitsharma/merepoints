@@ -1,0 +1,148 @@
+/**
+ * Words on the public shop pages, in English and Hindi, and the text built from the shop data
+ * (counts, areas, brands, services). Nothing here is AI-written: every sentence is a template filled
+ * with real numbers and names, so each page says something specific about its own shops.
+ * Hand-written text from Super Admin (page intro, FAQ, shop bio) always comes first.
+ */
+import type { Lang, Library, SeoListing, PageText } from './seo-data';
+
+export const T = {
+  en: {
+    home: 'Home', explore: 'Shop directory', shops: 'shops', shop: 'shop', areas: 'Areas', brands: 'Brands', categories: 'Categories',
+    services: 'Services', hours: 'Opening hours', address: 'Address', directions: 'Get directions', seeOnGoogle: 'See on Google Maps',
+    call: 'Call shop', callMp: 'Call Mere Points to reach this shop', claimTitle: 'Is this your shop?',
+    claimBody: 'Claim this page for free: add photos and offers, and reward your carpenters, painters and contractors with Mere Points.',
+    claimCta: 'Claim this shop', onMp: 'On Mere Points', earn: (p: string) => `Site Experts earn ${p} back in points on every bill here.`,
+    earnShort: (p: string) => `Earn ${p} points`, members: (n: number) => `${n} Site Experts collect points here`,
+    reviews: 'Reviews from verified buyers', verified: 'Verified buyer', noReviews: 'No reviews yet.', since: (y: number) => `Since ${y}`,
+    nearby: 'Shops nearby', moreIn: (x: string) => `More in ${x}`, faq: 'Questions people ask', allShopsIn: (x: string) => `All shops in ${x}`,
+    brandDealers: (b: string, c: string) => `${b} dealers in ${c}`, shopsIn: (x: string) => `Building material shops in ${x}`,
+    catIn: (cat: string, place: string) => `${cat} in ${place}`, popularAreas: 'Popular areas', popularBrands: 'Brands available',
+    byCategory: 'Shops by category', updated: 'Updated', viewShop: 'View shop', langSwitch: 'हिंदी में देखें', joinTitle: 'Earn on every bill',
+    joinBody: 'Carpenters, painters, contractors and other Site Experts earn points at Mere Points shops and redeem them for cash or gifts.',
+    joinCta: 'How Mere Points works', ratingOnGoogle: 'on Google', pincode: 'PIN',
+  },
+  hi: {
+    home: 'होम', explore: 'दुकानों की सूची', shops: 'दुकानें', shop: 'दुकान', areas: 'इलाके', brands: 'ब्रांड', categories: 'श्रेणियाँ',
+    services: 'सुविधाएँ', hours: 'खुलने का समय', address: 'पता', directions: 'रास्ता देखें', seeOnGoogle: 'Google Maps पर देखें',
+    call: 'दुकान पर कॉल करें', callMp: 'इस दुकान से बात करने के लिए Mere Points को कॉल करें', claimTitle: 'क्या यह आपकी दुकान है?',
+    claimBody: 'यह पेज मुफ़्त में अपने नाम करें: फ़ोटो और ऑफ़र जोड़ें, और अपने कारपेंटर, पेंटर और ठेकेदारों को Mere Points से इनाम दें।',
+    claimCta: 'यह दुकान मेरी है', onMp: 'Mere Points पर', earn: (p: string) => `यहाँ हर बिल पर साइट एक्सपर्ट्स को ${p} पॉइंट्स वापस मिलते हैं।`,
+    earnShort: (p: string) => `${p} पॉइंट्स पाएँ`, members: (n: number) => `${n} साइट एक्सपर्ट्स यहाँ पॉइंट्स कमाते हैं`,
+    reviews: 'असली खरीदारों के रिव्यू', verified: 'सत्यापित खरीदार', noReviews: 'अभी कोई रिव्यू नहीं।', since: (y: number) => `${y} से`,
+    nearby: 'आस-पास की दुकानें', moreIn: (x: string) => `${x} में और`, faq: 'अक्सर पूछे जाने वाले सवाल', allShopsIn: (x: string) => `${x} की सभी दुकानें`,
+    brandDealers: (b: string, c: string) => `${c} में ${b} के डीलर`, shopsIn: (x: string) => `${x} में बिल्डिंग मटेरियल की दुकानें`,
+    catIn: (cat: string, place: string) => `${place} में ${cat}`, popularAreas: 'मुख्य इलाके', popularBrands: 'मिलने वाले ब्रांड',
+    byCategory: 'श्रेणी के अनुसार दुकानें', updated: 'अपडेट', viewShop: 'दुकान देखें', langSwitch: 'View in English', joinTitle: 'हर बिल पर कमाएँ',
+    joinBody: 'कारपेंटर, पेंटर, ठेकेदार और दूसरे साइट एक्सपर्ट्स Mere Points वाली दुकानों पर पॉइंट्स कमाते हैं और उन्हें कैश या गिफ़्ट में बदलते हैं।',
+    joinCta: 'Mere Points कैसे काम करता है', ratingOnGoogle: 'Google पर', pincode: 'पिन',
+  },
+};
+
+const fmt = (lang: Lang, n: number) => n.toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-IN');
+export const join = (lang: Lang, xs: string[]) =>
+  xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${lang === 'hi' ? 'और' : 'and'} ${xs[xs.length - 1]}`;
+export const pct = (m: SeoListing['member']) =>
+  !m || m.rewardPercentMin == null ? '' : m.rewardPercentMin === m.rewardPercentMax ? `${m.rewardPercentMin}%` : `${m.rewardPercentMin}–${m.rewardPercentMax}%`;
+
+/** "Plywood shops" in the page language, from a category code. */
+export const catLabel = (L: Library, lang: Lang, code: string) => {
+  const c = L.catByCode(code);
+  return !c ? code : lang === 'hi' ? c.labelHi : c.label;
+};
+export const catName = (L: Library, lang: Lang, code: string) => {
+  const c = L.catByCode(code);
+  return !c ? code : lang === 'hi' ? c.nameHi : c.name;
+};
+export const areaName = (L: Library, lang: Lang, city: string, area: string | null) => {
+  const a = area ? L.area(city, area) : null;
+  return a ? (lang === 'hi' ? a.nameHi : a.name) : '';
+};
+export const cityName = (L: Library, lang: Lang, city: string) => {
+  const c = L.city(city);
+  return c ? (lang === 'hi' ? c.nameHi : c.name) : city;
+};
+export const serviceName = (L: Library, lang: Lang, k: string) => L.d.services[k]?.[lang] ?? k;
+export const brandName = (L: Library, slug: string) => L.brand(slug)?.name ?? slug;
+
+/**
+ * Opening paragraphs for a page that lists shops (city, city × category, area, area × category, brand),
+ * built from those shops: how many, where, which brands, which services, how many reward Site Experts.
+ */
+export function listIntro(L: Library, lang: Lang, o: { city: string; list: SeoListing[]; what: string; place: string; area?: string; code?: string }): string[] {
+  const { list } = o;
+  const n = list.length;
+  const out: string[] = [];
+  const areas = o.area ? [] : L.areasOf(o.city, list).slice(0, 5).map(({ a, n: k }) => `${lang === 'hi' ? a.nameHi : a.name} (${fmt(lang, k)})`);
+  const brands = L.brandsOf(list).slice(0, 6).map(({ b }) => b.name);
+  const services = L.servicesOf(list).slice(0, 3).map(({ k, n: m }) => ({ s: serviceName(L, lang, k), m }));
+  const members = list.filter((l) => l.member);
+  const what = o.what.toLowerCase();
+  if (lang === 'hi') {
+    out.push(`${o.place} में ${fmt(lang, n)} ${o.what} की जानकारी यहाँ है: पता, नक्शा, खुलने का समय, मिलने वाले ब्रांड और सुविधाएँ।` +
+      (areas.length ? ` ये दुकानें ${join(lang, areas)} जैसे इलाकों में हैं।` : ''));
+    if (brands.length) out.push(`इन दुकानों पर ${join(lang, brands)} जैसे ब्रांड मिलते हैं।`);
+    if (services.length) out.push(services.map(({ s, m }) => `${fmt(lang, m)} दुकानों में ${s}`).join(', ') + ' की सुविधा है।');
+    if (members.length) out.push(`${fmt(lang, members.length)} दुकानें Mere Points पर हैं: वहाँ हर बिल पर कारपेंटर, पेंटर और ठेकेदारों को पॉइंट्स मिलते हैं, जिन्हें कैश या गिफ़्ट में बदला जा सकता है।`);
+  } else {
+    out.push(`Find ${fmt(lang, n)} ${what} in ${o.place} with address, map, opening hours, brands in stock and services.` +
+      (areas.length ? ` Most are in ${join(lang, areas)}.` : ''));
+    if (brands.length) out.push(`Brands you can buy here include ${join(lang, brands)}.`);
+    if (services.length) out.push(`${join(lang, services.map(({ s, m }) => `${fmt(lang, m)} offer ${/^[A-Z]{2}/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1)}`))}.`);
+    if (members.length) out.push(`${fmt(lang, members.length)} of these shops are on Mere Points: carpenters, painters and contractors earn points on every bill and redeem them for cash or gifts.`);
+  }
+  return out;
+}
+
+/** FAQ built from the shops on the page. Admin-written questions come first. */
+export function listFaq(L: Library, lang: Lang, o: { city: string; list: SeoListing[]; what: string; place: string; area?: string }, own?: PageText) {
+  const faq: { q: string; a: string }[] = (own?.faq ?? []).map((f) => ({ q: lang === 'hi' ? f.qHi || f.q : f.q, a: lang === 'hi' ? f.aHi || f.a : f.a }));
+  const { list } = o;
+  const what = o.what.toLowerCase();
+  const areas = o.area ? [] : L.areasOf(o.city, list).slice(0, 6).map(({ a }) => (lang === 'hi' ? a.nameHi : a.name));
+  const brands = L.brandsOf(list).slice(0, 8).map(({ b }) => b.name);
+  const delivery = list.filter((l) => l.services.includes('home_delivery')).length;
+  const credit = list.filter((l) => l.services.includes('credit')).length;
+  const members = list.filter((l) => l.member).length;
+  if (lang === 'hi') {
+    if (areas.length) faq.push({ q: `${o.place} में ${o.what} कहाँ हैं?`, a: `सबसे ज़्यादा दुकानें ${join(lang, areas)} में हैं। हर दुकान के पेज पर पता और नक्शा है।` });
+    if (brands.length) faq.push({ q: `${o.place} की ${o.what} पर कौन से ब्रांड मिलते हैं?`, a: `${join(lang, brands)}। हर दुकान के पेज पर उसके ब्रांड लिखे हैं।` });
+    if (delivery) faq.push({ q: 'क्या दुकानें साइट पर डिलीवरी देती हैं?', a: `हाँ, यहाँ की ${fmt(lang, delivery)} दुकानें घर या साइट पर डिलीवरी करती हैं।` });
+    if (credit) faq.push({ q: 'क्या नियमित ग्राहकों को उधार मिलता है?', a: `${fmt(lang, credit)} दुकानें नियमित ग्राहकों और ठेकेदारों को उधार देती हैं। शर्तें दुकान से पूछें।` });
+    faq.push({ q: 'कारपेंटर और पेंटर यहाँ खरीदारी पर इनाम कैसे पा सकते हैं?', a: members
+      ? `${fmt(lang, members)} दुकानें Mere Points पर हैं। Mere Points ऐप में मुफ़्त रजिस्टर करें, बिल पर अपना QR दिखाएँ और पॉइंट्स कमाएँ। पॉइंट्स दुकान से कैश या गिफ़्ट में बदलें।`
+      : 'Mere Points ऐप में मुफ़्त रजिस्टर करें और अपनी दुकान को Mere Points से जुड़ने के लिए कहें। फिर हर बिल पर पॉइंट्स मिलेंगे।' });
+  } else {
+    if (areas.length) faq.push({ q: `Where are the ${what} in ${o.place}?`, a: `Most are in ${join(lang, areas)}. Each shop page has the full address and a map.` });
+    if (brands.length) faq.push({ q: `Which brands do ${what} in ${o.place} stock?`, a: `${join(lang, brands)}. Each shop page lists the brands that shop keeps.` });
+    if (delivery) faq.push({ q: 'Do these shops deliver to site?', a: `Yes, ${fmt(lang, delivery)} of them deliver to your home or site.` });
+    if (credit) faq.push({ q: 'Do they give credit to regular buyers?', a: `${fmt(lang, credit)} shops give credit to regular buyers and contractors. Ask the shop for its terms.` });
+    faq.push({ q: 'How can carpenters and painters earn rewards when they buy here?', a: members
+      ? `${fmt(lang, members)} of these shops are on Mere Points. Register free in the Mere Points app, show your QR at billing and earn points; redeem them at the shop for cash or gifts.`
+      : 'Register free in the Mere Points app and ask your shop to join Mere Points. You then earn points on every bill.' });
+  }
+  return faq;
+}
+
+/** One-paragraph summary of a shop from its data, shown when the shop has no bio yet (and as meta description). */
+export function shopSummary(L: Library, lang: Lang, l: SeoListing) {
+  const area = areaName(L, lang, l.city, l.area);
+  const city = cityName(L, lang, l.city);
+  const place = area ? `${area}, ${city}` : city;
+  const cats = l.categories.map((c) => catName(L, lang, c));
+  const brands = l.brands.slice(0, 5).map((b) => brandName(L, b));
+  const svc = l.services.slice(0, 3).map((s) => { const x = serviceName(L, lang, s); return /^[A-Z]{2}/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1); });
+  if (lang === 'hi') {
+    return `${pickName(lang, l)} ${place} में ${join(lang, cats)} की दुकान है।` +
+      (brands.length ? ` यहाँ ${join(lang, brands)} मिलते हैं।` : '') +
+      (svc.length ? ` सुविधाएँ: ${svc.join(', ')}।` : '') +
+      (l.member ? ` Mere Points पर है: हर बिल पर ${pct(l.member)} पॉइंट्स।` : '');
+  }
+  return `${l.name} is a ${join(lang, cats.map((c) => c.toLowerCase()))} shop in ${place}.` +
+    (brands.length ? ` Brands: ${join(lang, brands)}.` : '') +
+    (svc.length ? ` Offers ${join(lang, svc)}.` : '') +
+    (l.member ? ` On Mere Points: earn ${pct(l.member)} back in points on every bill.` : '');
+}
+const pickName = (lang: Lang, l: SeoListing) => (lang === 'hi' ? l.nameHi || l.name : l.name);
+
+export const clip = (s: string, n = 158) => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}…`);

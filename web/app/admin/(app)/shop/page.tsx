@@ -7,7 +7,7 @@ import { ArrowLeft, CalendarPlus, CheckCircle2, MessageSquare, PauseCircle, Penc
 import { Async, Badge, Button, Card, Field, Input, MapBadge, MapPin, Modal, Note, PageHeader, Select, Stat, Table, Textarea, useAsync, useToast } from '@/components/ui';
 import { adminApi } from '@/lib/api';
 import { useAdmin } from '@/lib/admin';
-import { DeleteShopDialog, EditShopDialog, PointsTimingsCard } from '@/components/shop-admin';
+import { DeleteShopDialog, EditShopDialog, PointsTimingsCard, PublicPageCard } from '@/components/shop-admin';
 import { TransactionsView } from '@/components/transactions-admin';
 import { limitText, LIMIT_LABELS, Limits } from '@/lib/packages';
 import { actionLabel, BILLING, date, dateTime, inr, inrShort, mobile, pts, SHOP_STATUS } from '@/lib/format';
@@ -55,7 +55,7 @@ function Detail() {
     <>
       <Link href="/admin/shops/" className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-brand"><ArrowLeft size={16} /> Shops</Link>
       <Async state={d}>
-        {({ shop: s, loyalty, totals, staff, billing, activity, nearbyShops, pointsTimings }: any) => (
+        {({ shop: s, loyalty, totals, staff, billing, activity, nearbyShops, pointsTimings, publicPage }: any) => (
           <>
             <PageHeader
               title={<span className="flex flex-wrap items-center gap-3">{s.name} <MapBadge map={SHOP_STATUS} value={s.status} />{s.status === 'approved' && <MapBadge map={BILLING} value={billing.state} />}</span>}
@@ -114,6 +114,7 @@ function Detail() {
                     </dl>
                   </Card>
                 )}
+                <PublicPageCard shopId={id} page={publicPage} canEdit={can('owner', 'ops')} />
                 <PointsTimingsCard shopId={id} t={pointsTimings} canEdit={can('owner', 'ops')} onSaved={() => d.reload(true)} />
                 <Card title="Staff">
                   <Table rows={staff} rowKey={(r: any) => r.user_id} cols={[

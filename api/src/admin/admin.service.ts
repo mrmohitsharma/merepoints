@@ -99,6 +99,9 @@ export class AdminService {
       billing: { ...billing, plans: undefined, addonPacks: undefined, featureCatalogue: billing.featureCatalogue, overrides: (await this.db.one('SELECT overrides FROM shop_subscriptions WHERE shop_id = $1', [id]))?.overrides ?? {} }, activity: recent,
       nearbyShops: nearby.filter((n) => Number(n.meters) <= 150),
       pointsTimings: await timingsFor(this.db.pool, id),
+      publicPage: await this.db.one(
+        `SELECT l.id, l.slug, l.status, l.city_slug, (l.shop_id IS NULL) AS claim FROM seo_listings l
+          WHERE l.shop_id = $1 OR l.id = (SELECT claim_listing_id FROM shops WHERE id = $1) ORDER BY (l.shop_id IS NULL) LIMIT 1`, [id]),
     };
   }
 
@@ -130,7 +133,14 @@ export class AdminService {
         `UPDATE shops SET status = $2::shop_status, status_reason = $3, approved_at = CASE WHEN $2::shop_status = 'approved' THEN COALESCE(approved_at, now()) ELSE approved_at END
           WHERE id = $1`, [shopId, status, status === 'approved' ? null : reason],
       );
-      if (status === 'approved') await this.billing.startTrial(c, shopId);
+      if (status === 'approved') {
+        await this.billing.startTrial(c, shopId);
+        // Shop registered from its public page ("Claim this shop"): link that page to the shop now.
+        await c.query(
+          `UPDATE seo_listings l SET shop_id = s.id, phone = COALESCE(l.phone, s.phone), updated_at = now()
+             FROM shops s WHERE s.id = $1 AND l.id = s.claim_listing_id AND l.shop_id IS NULL
+              AND NOT EXISTS (SELECT 1 FROM seo_listings x WHERE x.shop_id = s.id)`, [shopId]);
+      }
       if (before.status !== status) {
         const name = String(before.name).slice(0, 30);
         const body = status === 'approved'

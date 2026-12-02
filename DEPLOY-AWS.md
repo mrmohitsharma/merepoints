@@ -98,6 +98,22 @@ Without keys the API runs billing in **test mode** in development, and in produc
 3. Repo › Settings › Variables: `AWS_DEPLOY_ROLE_ARN`, `APPRUNNER_SERVICE_ARN`, `WEB_BUCKET`, `CLOUDFRONT_ID`, `PUBLIC_API_URL=https://api.merepoints.in/v1`.
 4. Actions › **Deploy to AWS** › Run (api, web or both).
 
+## 6b. Shop pages (SEO) and the "Publish website" button
+
+The public shop pages (merepoints.in/explore/, /jaipur/plywood-shops/, /shop/…) are built into the static site from the API
+(`GET /v1/public/seo/export`). Super Admin → Shop pages (SEO) → **Publish website** rebuilds and uploads the web part.
+
+1. **API env vars (App Runner):**
+   - `GITHUB_DEPLOY_TOKEN`: a fine-grained GitHub token for this repo with **Actions: Read and write** only.
+   - `GITHUB_REPO=mrmohitsharma/merepoints`. Optional: `GITHUB_DEPLOY_REF`, default `main`.
+2. **Repository variable `GOOGLE_MAPS_BROWSER_KEY`** (optional, for the live Google rating and the map on shop pages):
+   - Create a Google Cloud API key.
+   - Under application restrictions, set HTTP referrers to `https://merepoints.in/*`.
+   - Under API restrictions, allow Maps JavaScript API, Places API (New) and Maps Embed API.
+   - With no key, shop pages show only the "Get directions" and "See on Google Maps" links.
+3. **Safety check:** the deploy build runs with `SEO_REQUIRED=1`. If it can't load the shop data from the API, the build fails and nothing is uploaded, so the pages already online stay up.
+4. After the first publish, submit `https://merepoints.in/sitemap.xml` in Google Search Console.
+
 ## 7. SMS (before launch)
 
 Indian SMS needs **DLT registration** (sender ID like `MRPNTS` and each message template approved on a DLT portal). The templates are in `api/src/sms/sms.service.ts`. Register them as written, then connect a provider (MSG91, Gupshup or Kaleyra) in `deliverBatch()`. Until then, messages queue in the `sms_outbox` table.

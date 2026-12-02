@@ -77,6 +77,10 @@ export class SeoService {
 
   async saveCity(adminId: number, slug: string, b: { name: string; nameHi: string; state: string; stateHi: string; intro?: string | null; introHi?: string | null; active?: boolean; sort?: number }, create: boolean) {
     if (create && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) throw E.bad('BAD_SLUG', 'City link: small letters, numbers and dashes');
+    // City pages live at merepoints.in/<city>/, next to the site's own pages.
+    if (create && ['admin', 'merchant', 'shop', 'hi', 'explore', 'contact', 'terms', 'privacy', 'refunds', 'get-started', 'delete-account', 'brand', 'api', 'sitemap', 'robots'].includes(slug)) {
+      throw E.bad('RESERVED', 'That link is used by the website; pick another');
+    }
     const r = create
       ? await this.db.pool.query(
           `INSERT INTO seo_cities (slug, name, name_hi, state, state_hi, intro, intro_hi, active, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,COALESCE($8,TRUE),COALESCE($9,0))

@@ -141,3 +141,29 @@ export function PointsTimingsCard({ shopId, t, canEdit, onSaved }: { shopId: num
     </>
   );
 }
+
+/** The shop's public page (SEO): open it, or start one from the shop's details. */
+export function PublicPageCard({ shopId, page, canEdit }: { shopId: number; page: any; canEdit: boolean }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  async function create() {
+    setBusy(true);
+    try {
+      const l = await adminApi.post<any>(`admin/seo/listings/from-shop/${shopId}`, {});
+      window.location.href = `/admin/seo/listing/?id=${l.id}`;
+    } catch (e) { toast.error(e); setBusy(false); }
+  }
+  return (
+    <Card title="Public shop page (SEO)">
+      {page ? (
+        <div className="space-y-1 text-sm">
+          <p><b>{page.status === 'published' ? 'Live' : page.status === 'draft' ? 'Draft' : 'Hidden'}</b> · merepoints.in/shop/{page.city_slug}/{page.slug}/</p>
+          {page.claim && <p className="text-[#7A5000]">This shop registered from this page (“Claim this shop”). It is linked when you approve the shop.</p>}
+          <a href={`/admin/seo/listing/?id=${page.id}`} className="font-semibold text-brand hover:underline">Edit page</a>
+        </div>
+      ) : canEdit ? (
+        <div className="text-sm"><p className="text-muted">No public page yet.</p><Button size="sm" className="mt-2" busy={busy} onClick={create}>Create public page</Button></div>
+      ) : <p className="text-sm text-muted">No public page yet.</p>}
+    </Card>
+  );
+}

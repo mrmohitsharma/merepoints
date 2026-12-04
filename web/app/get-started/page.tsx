@@ -3,6 +3,7 @@ import { MapPin, ShieldCheck, Smartphone, Store } from 'lucide-react';
 import { SiteFooter, SiteHeader } from '@/components/site';
 import { COMPANY } from '@/lib/company';
 import { GetStartedInteractive } from '@/components/get-started-interactive';
+import { ClaimNote } from '@/components/claim-note';
 
 export const metadata: Metadata = { title: 'Register your shop | Mere Points' };
 
@@ -20,6 +21,7 @@ export default function GetStarted() {
         <h1 className="text-4xl font-black tracking-tight text-soil">Apni dukaan register karein</h1>
         <p className="mt-3 text-lg text-muted">Lagbhag 10 minute. Basic package hamesha free hai, card ki zaroorat nahi.</p>
 
+        <ClaimNote />
         {/* Interactive Quick Registration Form & Tracking Buttons */}
         <GetStartedInteractive />
 

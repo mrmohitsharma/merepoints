@@ -4,6 +4,9 @@ WORKDIR /app
 ARG NEXT_PUBLIC_API_URL=/v1
 ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID=""
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL NEXT_PUBLIC_GOOGLE_CLIENT_ID=$NEXT_PUBLIC_GOOGLE_CLIENT_ID NEXT_TELEMETRY_DISABLED=1
+# Where the build reads the public shop pages from (the relative /v1 above cannot be fetched at build time).
+ARG SEO_API_URL=""
+ENV SEO_API_URL=$SEO_API_URL
 COPY package*.json ./
 RUN npm ci
 COPY . .

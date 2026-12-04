@@ -1,3 +1,4 @@
+import { timingsFor } from '../returns/settings';
 import { Injectable } from '@nestjs/common';
 import { Db } from '../db/db.service';
 import { toCsv } from '../common/util';
@@ -154,17 +155,31 @@ export class ReportsService {
     const rows = await this.db.many(
       `SELECT le.id, le.public_id, le.type, le.points, le.value_paise / 100.0 AS value_rupees, le.balance_after, le.reason, le.remarks, le.created_at,
               u.name AS customer_name, u.mobile AS customer_mobile, st.name AS by_name,
-              b.invoice_no, b.amount_paise / 100.0 AS bill_rupees, r.public_id AS redemption_id, r.status AS redemption_status
+              b.invoice_no, b.amount_paise / 100.0 AS bill_rupees, r.public_id AS redemption_id, r.status AS redemption_status,
+              b.returned_paise / 100.0 AS returned_rupees, b.reversed_at IS NOT NULL AS bill_reversed, b.created_at AS bill_at,
+              CASE WHEN lot.unlocks_at > now() THEN lot.unlocks_at END AS locked_until,
+              rt.public_id AS return_id, rt.status AS return_status, rt.amount_paise / 100.0 AS return_rupees, rt.points AS return_points
          FROM ledger_entries le
          JOIN users u ON u.id = le.customer_id
          LEFT JOIN users st ON st.id = le.created_by
          LEFT JOIN bills b ON b.id = le.bill_id
          LEFT JOIN redemptions r ON r.id = le.redemption_id
+         LEFT JOIN point_lots lot ON lot.source_entry_id = le.id
+         LEFT JOIN LATERAL (SELECT public_id, status, amount_paise, points FROM bill_returns x
+                             WHERE x.id = le.return_id OR (le.return_id IS NULL AND le.type = 'earn_bill' AND x.bill_id = le.bill_id)
+                             ORDER BY x.id DESC LIMIT 1) rt ON TRUE
         WHERE ${where}
         ORDER BY le.created_at DESC, le.id DESC LIMIT $${params.length}`, params,
     );
     const more = rows.length > limit;
-    const items = rows.slice(0, limit);
+    const { returnWindowDays } = await timingsFor(this.db.pool, shopId);
+    const items = rows.slice(0, limit).map((x) => ({
+      ...x,
+      // Return button: a bill not cancelled, not fully returned, inside the return window, with no return already open.
+      returnable: x.type === 'earn_bill' && !x.bill_reversed && Number(x.returned_rupees) < Number(x.bill_rupees)
+        && new Date(x.bill_at).getTime() + returnWindowDays * 86_400_000 > Date.now()
+        && !['pending', 'disputed', 'escalated'].includes(x.return_status),
+    }));
     const last = items[items.length - 1];
     return { items, next: more && last ? `${new Date(last.created_at).toISOString()}_${last.id}` : null };
   }

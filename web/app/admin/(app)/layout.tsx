@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { AlertTriangle, Award, ClipboardList, CreditCard, LayoutDashboard, Loader2, Package, Settings, Store, Tags, UserCog, Users, Megaphone, HardHat } from 'lucide-react';
+import { AlertTriangle, ArrowLeftRight, Undo2, Globe, Award, ClipboardList, CreditCard, LayoutDashboard, Loader2, Package, Settings, Store, Tags, UserCog, Users, Megaphone, HardHat } from 'lucide-react';
 import { Shell } from '@/components/shell';
 import { adminApi, API_URL, session } from '@/lib/api';
 import { loadProfessions } from '@/lib/format';
@@ -15,11 +15,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const path = usePathname();
   const [admin, setAdmin] = useState<Admin | null>(null);
-  const [counts, setCounts] = useState({ pending: 0, disputes: 0, adsReview: 0 });
+  const [counts, setCounts] = useState({ pending: 0, disputes: 0, adsReview: 0, returns: 0 });
 
   const refreshCounts = useCallback(() => {
     Promise.all([adminApi.get('admin/stats'), adminApi.get('admin/ads/counts').catch(() => ({}))])
-      .then(([s, a]: any[]) => setCounts({ pending: s.shops_pending, disputes: s.open_disputes, adsReview: a.pending_review ?? 0 })).catch(() => undefined);
+      .then(([s, a]: any[]) => setCounts({ pending: s.shops_pending, disputes: s.open_disputes, adsReview: a.pending_review ?? 0, returns: s.open_return_disputes ?? 0 })).catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -38,6 +38,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     { href: '/admin/', label: 'Dashboard', icon: LayoutDashboard, roles: ['owner', 'ops', 'support'] },
     { href: '/admin/shops/', label: 'Shops', icon: Store, badge: counts.pending, roles: ['owner', 'ops', 'support'] },
     { href: '/admin/disputes/', label: 'Disputes & payouts', icon: AlertTriangle, badge: counts.disputes, roles: ['owner', 'ops', 'support'] },
+    { href: '/admin/seo/', label: 'Shop pages (SEO)', icon: Globe, roles: ['owner', 'ops', 'support'] },
+    { href: '/admin/returns/', label: 'Bill returns', icon: Undo2, badge: counts.returns, roles: ['owner', 'ops', 'support'] },
+    { href: '/admin/transactions/', label: 'Transactions', icon: ArrowLeftRight, roles: ['owner', 'ops', 'support'] },
     { href: '/admin/customers/', label: 'Customers', icon: Users, roles: ['owner', 'ops', 'support'] },
     { href: '/admin/payments/', label: 'Payments', icon: CreditCard, roles: ['owner', 'ops'] },
     { href: '/admin/plans/', label: 'Packages & prices', icon: Package, roles: ['owner', 'ops'] },

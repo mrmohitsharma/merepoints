@@ -19,6 +19,7 @@ import { MilestoneService } from './customer/milestone.service';
 import { PerksService } from './perks/perks.service';
 import { CustomerController, DiscoverController, InviteController, PlatformController } from './customer/customer.controller';
 import { AdminService } from './admin/admin.service';
+import { AdminTransactionsService } from './admin/transactions.service';
 import { AdminAuthController, AdminController } from './admin/admin.controller';
 import { AdminAuthService } from './admin/admin-auth.service';
 import { BillingService } from './billing/billing.service';
@@ -35,17 +36,21 @@ import { NotificationsService } from './notifications/notifications.service';
 import { PushService } from './notifications/push.service';
 import { CustomerNotificationsController, ShopNotificationsController } from './notifications/notifications.controller';
 import { DuesService } from './dues/dues.service';
+import { ReturnsService } from './returns/returns.service';
+import { SeoService } from './seo/seo.service';
+import { SeoAdminController, SeoPublicController, SeoReviewController } from './seo/seo.controller';
 import { CustomerDuesController, ShopDuesController } from './dues/dues.controller';
 
 @Module({
   imports: [JwtModule.register({ global: true, secret: config.jwtSecret, signOptions: { expiresIn: config.jwtTtl } })],
   controllers: [HealthController, AuthController, ShopRegisterController, ShopController, CustomerController, DiscoverController, InviteController, PlatformController,
     AdminAuthController, AdminController, ShopBillingController, BillingWebhookController, UploadsController,
-    CustomerAdsController, ShopAdsController, AdminAdsController, ShopNotificationsController, CustomerNotificationsController, ShopDuesController, CustomerDuesController],
+    CustomerAdsController, ShopAdsController, AdminAdsController, ShopNotificationsController, CustomerNotificationsController, ShopDuesController, CustomerDuesController,
+    SeoPublicController, SeoReviewController, SeoAdminController],
   providers: [
     Db, SmsService, AuthService, ShopService, PointsService, RedeemService, OffersService, ReportsService,
-    CustomerService, MilestoneService, AdminService, AdminAuthService, BillingService, ExpiryService, SchedulerService,
-    ProductsService, UploadsService, AdsService, NotificationsService, PushService, DuesService, PerksService,
+    CustomerService, MilestoneService, AdminService, AdminTransactionsService, AdminAuthService, BillingService, ExpiryService, SchedulerService,
+    ProductsService, UploadsService, AdsService, NotificationsService, PushService, DuesService, PerksService, ReturnsService, SeoService,
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_FILTER, useClass: AllErrorsFilter },
   ],

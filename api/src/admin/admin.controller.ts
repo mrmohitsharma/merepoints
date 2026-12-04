@@ -11,6 +11,8 @@ import { BillingService } from '../billing/billing.service';
 import { FEATURES } from '../billing/entitlements';
 import { SchedulerService } from '../jobs/scheduler.service';
 import { PointsService } from '../points/points.service';
+import { AdminTransactionsService } from './transactions.service';
+import { ReturnsService } from '../returns/returns.service';
 
 const role = z.enum(['owner', 'ops', 'support']);
 const days = (v?: string) => Math.min(Math.max(Number(v) || 30, 7), 365);
@@ -45,7 +47,7 @@ export class AdminController {
   constructor(
     private admin: AdminService, private auth: AdminAuthService, private redeem: RedeemService,
     private expiry: ExpiryService, private sms: SmsService, private billing: BillingService, private scheduler: SchedulerService,
-    private points: PointsService,
+    private points: PointsService, private txs: AdminTransactionsService, private returns: ReturnsService,
   ) {}
 
   // ---------------------------------------------------------------- dashboard & analytics
@@ -119,6 +121,40 @@ export class AdminController {
   resolve(@CurrentAdmin() a: AdminCtx, @Param('id') id: string, @Body() body: unknown) {
     const b = parse(z.object({ action: z.enum(['confirm', 'cancel']), note: z.string().min(3).max(300) }), body);
     return this.redeem.resolveByAdmin(a.id, id, b.action, b.note);
+  }
+
+  // ---------------------------------------------------------------- bill returns
+  /** Default: disputed + escalated. status=open|pending|disputed|escalated|applied|withdrawn|rejected|all */
+  @AdminOnly() @Get('returns')
+  returnsList(@Query('status') status?: string, @Query('shopId') shopId?: string) { return this.returns.listForAdmin({ status, shopId: Number(shopId) || undefined }); }
+
+  @AdminOnly('owner', 'ops') @Post('returns/:id/resolve')
+  resolveReturn(@CurrentAdmin() a: AdminCtx, @Param('id') id: string, @Body() body: unknown) {
+    const b = parse(z.object({ action: z.enum(['confirm', 'reject']), note: z.string().trim().min(3).max(300) }), body);
+    return this.returns.resolveByAdmin(a.id, id, b.action, b.note);
+  }
+
+  /** Lock / return timings for one shop. Send a number to override, null to go back to the platform default. */
+  @AdminOnly('owner', 'ops') @Put('shops/:id/points-timings')
+  shopTimings(@CurrentAdmin() a: AdminCtx, @Param('id') id: string, @Body() body: unknown) {
+    const n = z.number().int().nullable().optional();
+    const b = parse(z.object({ lockHours: n, returnWindowDays: n, autoConfirmHours: n, escalateHours: n }), body);
+    return this.admin.setShopTimings(a.id, Number(id), Object.fromEntries(Object.entries(b).filter(([, v]) => v !== undefined)) as any);
+  }
+
+  // ---------------------------------------------------------------- transactions (every shop <-> customer movement)
+  @AdminOnly() @Get('transactions')
+  transactions(@Query() q: Record<string, string | undefined>) {
+    return this.txs.list({
+      shopId: Number(q.shopId) || undefined, customerId: Number(q.customerId) || undefined, group: q.group, from: q.from, to: q.to, q: q.q,
+      page: Number(q.page) || 1, limit: Number(q.limit) || 50,
+    });
+  }
+
+  @AdminOnly('owner', 'ops') @Post('transactions/:id/revert')
+  revertTransaction(@CurrentAdmin() a: AdminCtx, @Param('id') id: string, @Body() body: unknown) {
+    const b = parse(z.object({ reason: z.string().trim().min(3).max(200) }), body);
+    return this.txs.revert(a.id, id, b.reason);
   }
 
   // ---------------------------------------------------------------- customers
@@ -274,6 +310,8 @@ export class AdminController {
   // ---------------------------------------------------------------- jobs (normally run by the scheduler)
   @AdminOnly('owner') @Post('jobs/expire-points') expire() { return this.expiry.run(); }
   @AdminOnly('owner') @Post('jobs/escalate-redemptions') async escalate() { return { escalated: await this.redeem.escalateStale() }; }
+  @AdminOnly('owner') @Post('jobs/unlock-points') async unlock() { return { wallets: await this.points.unlockDue() }; }
+  @AdminOnly('owner') @Post('jobs/bill-returns') billReturns() { return this.returns.runDue(); }
   @AdminOnly('owner') @Post('jobs/send-sms') async sendSms() { return { sent: await this.sms.deliverBatch() }; }
   @AdminOnly('owner') @Post('jobs/plan-reminders') async reminders() { return { sent: await this.scheduler.planReminders() }; }
 }

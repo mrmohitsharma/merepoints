@@ -9,6 +9,7 @@ import { BillingService } from '../billing/billing.service';
 import { billingStateSql } from '../billing/state';
 import { FEATURE_KEYS, LimitKind } from '../billing/entitlements';
 import { SMS, SmsService } from '../sms/sms.service';
+import { TIMING_KEYS, timingsFor, PointsTimings } from '../returns/settings';
 
 const A = (id: number) => ({ admin: id });
 
@@ -18,6 +19,10 @@ export const EDITABLE_SETTINGS: Record<string, { label: string; min: number; max
   grace_days: { label: 'Grace after expiry (days)', min: 0, max: 60 },
   reverse_window_minutes: { label: 'Shop can reverse points within (minutes)', min: 0, max: 1440 },
   redeem_confirm_timeout_hours: { label: 'Unconfirmed payout becomes a dispute after (hours)', min: 1, max: 720 },
+  points_lock_hours: { label: 'New points locked for (hours) before they can be redeemed', min: 0, max: 720 },
+  return_window_days: { label: 'Shop can raise a return within (days) of the bill', min: 0, max: 365 },
+  return_auto_confirm_hours: { label: 'Return applied by itself if customer does nothing for (hours)', min: 1, max: 720 },
+  return_escalate_hours: { label: 'Disputed return goes to Mere Points if shop does not settle it in (hours)', min: 1, max: 720 },
 };
 
 @Injectable()
@@ -67,7 +72,8 @@ export class AdminService {
                 COALESCE(sum(value_redeemed_paise),0) / 100.0 AS value_redeemed_rupees,
                 (SELECT count(*)::int FROM wallets WHERE shop_id = $1) AS customers,
                 (SELECT COALESCE(sum(balance_points),0)::bigint FROM wallets WHERE shop_id = $1) AS points_outstanding,
-                (SELECT count(*)::int FROM redemptions WHERE shop_id = $1 AND status = 'disputed') AS open_disputes
+                (SELECT count(*)::int FROM redemptions WHERE shop_id = $1 AND status = 'disputed') AS open_disputes,
+                (SELECT count(*)::int FROM bill_returns WHERE shop_id = $1 AND status IN ('pending','disputed','escalated')) AS open_returns
            FROM shop_daily_stats WHERE shop_id = $1`, [id],
       ),
       this.db.many(
@@ -92,7 +98,28 @@ export class AdminService {
       shop: s, loyalty: cfg ? ShopService.presentConfig(cfg) : null, totals, staff,
       billing: { ...billing, plans: undefined, addonPacks: undefined, featureCatalogue: billing.featureCatalogue, overrides: (await this.db.one('SELECT overrides FROM shop_subscriptions WHERE shop_id = $1', [id]))?.overrides ?? {} }, activity: recent,
       nearbyShops: nearby.filter((n) => Number(n.meters) <= 150),
+      pointsTimings: await timingsFor(this.db.pool, id),
+      publicPage: await this.db.one(
+        `SELECT l.id, l.slug, l.status, l.city_slug, (l.shop_id IS NULL) AS claim FROM seo_listings l
+          WHERE l.shop_id = $1 OR l.id = (SELECT claim_listing_id FROM shops WHERE id = $1) ORDER BY (l.shop_id IS NULL) LIMIT 1`, [id]),
     };
+  }
+
+  /** Per-shop lock / return timings. null = use the platform default (Settings). */
+  async setShopTimings(adminId: number, shopId: number, b: Partial<Record<keyof PointsTimings, number | null>>) {
+    const limits: Record<keyof PointsTimings, [number, number]> = { lockHours: [0, 720], returnWindowDays: [0, 365], autoConfirmHours: [1, 720], escalateHours: [1, 720] };
+    return this.db.tx(async (c) => {
+      if (!(await c.query('SELECT 1 FROM shops WHERE id = $1 FOR UPDATE', [shopId])).rowCount) throw E.notFound('Shop');
+      for (const [k, v] of Object.entries(b) as [keyof PointsTimings, number | null][]) {
+        const m = TIMING_KEYS[k];
+        if (!m) throw E.bad('UNKNOWN_SETTING', `${k} cannot be changed here`);
+        const [lo, hi] = limits[k];
+        if (v !== null && (!Number.isInteger(v) || v < lo || v > hi)) throw E.bad('BAD_SETTING', `${k}: ${lo} to ${hi}, or empty for the default`);
+        await c.query(`UPDATE shops SET ${m.column} = $2 WHERE id = $1`, [shopId, v]);
+      }
+      await this.shops.audit(c, A(adminId), shopId, 'shop.points_timings', 'shop', shopId, b);
+      return timingsFor(c, shopId);
+    });
   }
 
   async setShopStatus(adminId: number, shopId: number, status: 'approved' | 'rejected' | 'suspended', reason?: string) {
@@ -106,7 +133,14 @@ export class AdminService {
         `UPDATE shops SET status = $2::shop_status, status_reason = $3, approved_at = CASE WHEN $2::shop_status = 'approved' THEN COALESCE(approved_at, now()) ELSE approved_at END
           WHERE id = $1`, [shopId, status, status === 'approved' ? null : reason],
       );
-      if (status === 'approved') await this.billing.startTrial(c, shopId);
+      if (status === 'approved') {
+        await this.billing.startTrial(c, shopId);
+        // Shop registered from its public page ("Claim this shop"): link that page to the shop now.
+        await c.query(
+          `UPDATE seo_listings l SET shop_id = s.id, phone = COALESCE(l.phone, s.phone), updated_at = now()
+             FROM shops s WHERE s.id = $1 AND l.id = s.claim_listing_id AND l.shop_id IS NULL
+              AND NOT EXISTS (SELECT 1 FROM seo_listings x WHERE x.shop_id = s.id)`, [shopId]);
+      }
       if (before.status !== status) {
         const name = String(before.name).slice(0, 30);
         const body = status === 'approved'
@@ -194,6 +228,8 @@ export class AdminService {
               COALESCE(sum(value_redeemed_paise),0) / 100.0 AS value_redeemed_rupees, COALESCE(sum(purchase_paise),0) / 100.0 AS purchase_rupees,
               COALESCE(sum(bills),0)::int AS bills,
               (SELECT count(*) FROM redemptions WHERE status = 'disputed')::int AS open_disputes,
+              (SELECT count(*) FROM bill_returns WHERE status IN ('disputed','escalated'))::int AS open_return_disputes,
+              (SELECT count(*) FROM bill_returns WHERE status = 'escalated')::int AS escalated_returns,
               (SELECT COALESCE(sum(amount_paise),0) / 100.0 FROM payments WHERE status = 'paid' AND paid_at > date_trunc('month', now())) AS revenue_this_month
          FROM shop_daily_stats`,
     );

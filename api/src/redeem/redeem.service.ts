@@ -7,7 +7,9 @@ import { config } from '../config';
 import { ShopCtx } from '../common/auth';
 import { ShopService } from '../shop/shop.service';
 import { SMS, SmsService } from '../sms/sms.service';
-import { bumpStats, consumeLots, lockWallet, quoteLots, writeLedger } from '../points/ledger';
+import { bumpStats, consumeLots, lockedPoints, lockWallet, quoteLots, writeLedger } from '../points/ledger';
+
+const lockMsg = (locked: number, next: Date | null) => `${locked} points are new and locked${next ? ` until ${new Date(next).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}` : ''}`;
 
 /**
  * Redemption state machine
@@ -31,7 +33,11 @@ export class RedeemService {
     const w = (await this.db.pool.query('SELECT balance_points FROM wallets WHERE customer_id = $1 AND shop_id = $2', [customerId, shop.id])).rows[0];
     if (!w) throw E.notFound('Customer at your shop');
     const q = await quoteLots(this.db.pool, customerId, shop.id, points);
-    if (q.short > 0) throw E.bad('NOT_ENOUGH_POINTS', `Customer has ${Number(w.balance_points)} points here`);
+    if (q.short > 0) {
+      const l = await lockedPoints(this.db.pool, customerId, shop.id);
+      if (l.locked && Number(w.balance_points) >= points) throw E.bad('POINTS_LOCKED', `Customer can use ${Number(w.balance_points) - l.locked} points now. ${lockMsg(l.locked, l.nextUnlockAt)}.`);
+      throw E.bad('NOT_ENOUGH_POINTS', `Customer has ${Number(w.balance_points)} points here`);
+    }
     return { points, valueRupees: q.valuePaise / 100, mixedRates: q.mixedRates };
   }
 
@@ -68,6 +74,10 @@ export class RedeemService {
         throw E.bad('ABOVE_MAX_REDEEM', `Maximum per redemption is ${cfg.max_redeem_points} points`);
       }
       if (w.balance_points < points) throw E.bad('NOT_ENOUGH_POINTS', `Customer has ${w.balance_points} points here`);
+      const lk = await lockedPoints(c, input.customerId, shop.id);
+      if (w.balance_points - lk.locked < points) {
+        throw E.bad('POINTS_LOCKED', `Customer can use ${Math.max(0, w.balance_points - lk.locked)} points now. ${lockMsg(lk.locked, lk.nextUnlockAt)}.`);
+      }
 
       const { taken, valuePaise } = await consumeLots(c, input.customerId, shop.id, points);
       if (gift) {

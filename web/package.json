@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack -p 3001",
-    "build": "next build --webpack",
+    "build": "next build --webpack && node scripts/set-hi-lang.mjs",
     "start": "npx serve out -l 3001",
     "lint": "tsc --noEmit"
   },

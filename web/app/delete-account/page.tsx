@@ -1,11 +1,16 @@
 import type { Metadata } from 'next';
+import { PageLd } from '@/components/page-ld';
+import { pageMeta } from '@/lib/page-meta';
 import { H, LegalPage } from '@/components/site';
 import { COMPANY as C } from '@/lib/company';
 
-export const metadata: Metadata = { title: 'Delete your account and data | Mere Points' };
+export const metadata: Metadata = pageMeta('/delete-account/', 'Delete your account and data | Mere Points',
+  'How to delete your Mere Points account and personal data, what is removed, what must be kept by law, and how to send us a deletion request.');
 
 export default function DeleteAccount() {
   return (
+    <>
+    <PageLd path="/delete-account/" name="Delete your account" />
     <LegalPage title="Delete your account and data" intro={<p>You can delete your {C.brand} account at any time, from the app or by asking us.</p>}>
       <H n={1}>In the app (customers)</H>
       <ul>
@@ -28,5 +33,6 @@ export default function DeleteAccount() {
       </ul>
       <p>See our <a href="/privacy/">Privacy policy</a> for details.</p>
     </LegalPage>
+    </>
   );
 }

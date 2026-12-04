@@ -1,14 +1,19 @@
 import type { Metadata } from 'next';
+import { PageLd } from '@/components/page-ld';
+import { pageMeta } from '@/lib/page-meta';
 import Link from 'next/link';
 import { H, LegalPage } from '@/components/site';
 import { COMPANY as C } from '@/lib/company';
 
-export const metadata: Metadata = { title: 'Terms of service | Mere Points' };
+export const metadata: Metadata = pageMeta('/terms/', 'Terms of service | Mere Points',
+  'Terms for using the Mere Points app and website: accounts, loyalty points, shop responsibilities, payments, listings and how disputes are handled.');
 
 const TOC = ['Agreement', 'The Service', 'Accounts', 'Points: how they work', 'Rules for shops', 'Payouts and disputes', 'Rules for customers', 'Products, offers and ads', 'Plans, payments and refunds', 'Acceptable use', 'Availability', 'Our rights', 'Suspension and closing', 'Disclaimers', 'Limitation of liability', 'Indemnity', 'Law and disputes', 'Changes', 'Contact and grievances'];
 
 export default function Terms() {
   return (
+    <>
+    <PageLd path="/terms/" name="Terms of service" />
     <LegalPage title="Terms of service" toc={TOC}>
       <H n={1}>Agreement</H>
       <p>These terms are an agreement between you and {C.legalName}, {C.address} (“we”, “us”), which operates {C.brand}. They apply when you use our website at {C.domain}, the {C.brand} app for Android and iOS, the shop dashboard, or any related service (together, the “Service”). By creating an account, registering a shop or using the Service, you accept these terms and our <Link href="/privacy/">Privacy policy</Link>. If you do not accept them, do not use the Service.</p>
@@ -116,5 +121,6 @@ export default function Terms() {
       <p>Questions about these terms: <a href={`mailto:${C.supportEmail}`}>{C.supportEmail}</a>.</p>
       <p>Under the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021 and the Consumer Protection (E-Commerce) Rules, 2020, complaints can be sent to our Grievance Officer: {C.grievanceOfficer}, {C.legalName}, {C.address}, <a href={`mailto:${C.supportEmail}`}>{C.supportEmail}</a>. We acknowledge complaints within 24 hours (48 hours for consumer complaints) and aim to resolve them within 15 days.</p>
     </LegalPage>
+    </>
   );
 }

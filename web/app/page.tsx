@@ -6,6 +6,7 @@ import {
   Languages, Layers, Megaphone, MessageSquareText, PaintRoller, QrCode, ShieldCheck, Smartphone, Sparkles, Store, Trophy, Users, Wrench, Zap,
 } from 'lucide-react';
 import { SiteFooter, SiteHeader } from '@/components/site';
+import { HomeLd } from '@/components/page-ld';
 import { COMPANY } from '@/lib/company';
 import { Pricing } from '@/components/site-pricing';
 import { AudienceTabs, CountUp, PointsCalculator, Reveal } from '@/components/site-motion';
@@ -15,7 +16,8 @@ import { HomeHeroActions, HomeBottomActions } from '@/components/home-cta';
 
 export const metadata: Metadata = {
   title: 'Mere Points: Har bill pe points, har Site Expert ki respect',
-  description: 'Loyalty points for building-material shops and the carpenters, painters, contractors and Site Experts who buy there. Points on every bill, redeemed at the same dukaan. 30 days free.',
+  description: 'Loyalty points for building-material shops and their carpenters, painters and contractors. Points on every bill, redeemed at the same dukaan. 30 days free.',
+  alternates: { canonical: 'https://merepoints.com/' },
 };
 
 type Icon = typeof Store;
@@ -287,6 +289,7 @@ export default function Home() {
       </section>
 
       <SiteFooter />
+      <HomeLd />
     </div>
   );
 }

@@ -1,12 +1,17 @@
 import type { Metadata } from 'next';
+import { PageLd } from '@/components/page-ld';
+import { pageMeta } from '@/lib/page-meta';
 import Link from 'next/link';
 import { H, LegalPage } from '@/components/site';
 import { COMPANY } from '@/lib/company';
 
-export const metadata: Metadata = { title: 'Data methodology | Mere Points', description: 'Where shop listings and material rates on Mere Points come from, what the Verified badge means, and how to correct a mistake.', alternates: { canonical: 'https://merepoints.com/methodology/' } };
+export const metadata: Metadata = pageMeta('/methodology/', 'Data methodology | Mere Points',
+  'Where shop listings and material rates on Mere Points come from, what the Verified badge means, and how to correct a mistake.');
 
 export default function Methodology() {
   return (
+    <>
+    <PageLd path="/methodology/" name="Data methodology" />
     <LegalPage title="Data methodology">
       <H n={1}>Shop listings</H>
       <p>Listings are added by our team, imported from field sheets, or created from a shop&apos;s own Mere Points account. A listing can be wrong or out of date.</p>
@@ -21,5 +26,6 @@ export default function Methodology() {
       <H n={6}>Corrections and removal</H>
       <p>To correct or remove a listing, write to <a href={`mailto:${COMPANY.supportEmail}`}>{COMPANY.supportEmail}</a>, or <Link href="/get-started/">claim your shop</Link>.</p>
     </LegalPage>
+    </>
   );
 }

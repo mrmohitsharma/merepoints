@@ -1,12 +1,17 @@
 import type { Metadata } from 'next';
+import { PageLd } from '@/components/page-ld';
+import { pageMeta } from '@/lib/page-meta';
 import Link from 'next/link';
 import { H, LegalPage } from '@/components/site';
 import { COMPANY as C } from '@/lib/company';
 
-export const metadata: Metadata = { title: 'Refund and cancellation policy | Mere Points' };
+export const metadata: Metadata = pageMeta('/refunds/', 'Refund and cancellation policy | Mere Points',
+  'When Mere Points subscription payments can be cancelled or refunded, how to ask for a refund, and what happens to your shop account afterwards.');
 
 export default function Refunds() {
   return (
+    <>
+    <PageLd path="/refunds/" name="Refund and cancellation policy" />
     <LegalPage title="Refund and cancellation policy" toc={['What you pay for', 'Cancelling a plan', 'Refunds', 'Home-screen ads', 'Points are not refundable', 'How to ask for a refund']} intro={
       <p>This policy applies to payments Shops make to {C.legalName} for {C.brand}: monthly plans, SMS packs and Home-screen ads. Customers do not pay us anything. It is part of our <Link href="/terms/">Terms of service</Link>.</p>
     }>
@@ -47,5 +52,6 @@ export default function Refunds() {
       <H n={6}>How to ask for a refund</H>
       <p>Email <a href={`mailto:${C.supportEmail}?subject=Refund request`}>{C.supportEmail}</a> from your registered email, or write with your shop name and the receipt number (it starts with MP). We reply within 2 working days. Approved refunds go back to the original payment method through Razorpay within 5 to 7 working days; your bank may take a little longer to show it.</p>
     </LegalPage>
+    </>
   );
 }

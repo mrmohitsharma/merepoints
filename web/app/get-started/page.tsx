@@ -1,11 +1,14 @@
 import type { Metadata } from 'next';
+import { PageLd } from '@/components/page-ld';
+import { pageMeta } from '@/lib/page-meta';
 import { MapPin, ShieldCheck, Smartphone, Store } from 'lucide-react';
 import { SiteFooter, SiteHeader } from '@/components/site';
 import { COMPANY } from '@/lib/company';
 import { GetStartedInteractive } from '@/components/get-started-interactive';
 import { ClaimNote } from '@/components/claim-note';
 
-export const metadata: Metadata = { title: 'Register your shop | Mere Points' };
+export const metadata: Metadata = pageMeta('/get-started/', 'Register your shop | Mere Points',
+  'Register your building-material shop on Mere Points: give points on every bill and bring carpenters, painters and contractors back. 30 days free.');
 
 export default function GetStarted() {
   const steps = [
@@ -15,6 +18,8 @@ export default function GetStarted() {
     [Store, 'Add your first bill', `Your shop starts on the free Basic package the day it is approved. Use the app at the counter, or the web dashboard on your PC.`],
   ] as const;
   return (
+    <>
+    <PageLd path="/get-started/" name="Register your shop" />
     <div className="bg-cream jaali">
       <SiteHeader />
       <main className="mx-auto max-w-4xl px-5 py-14">
@@ -39,5 +44,6 @@ export default function GetStarted() {
       </main>
       <SiteFooter />
     </div>
+    </>
   );
 }

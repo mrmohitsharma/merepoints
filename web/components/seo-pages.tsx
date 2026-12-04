@@ -21,12 +21,15 @@ const ownIntro = (L: Library, lang: Lang, key: string) => {
 function listHead(L: Library, lang: Lang, o: { city: string; list: SeoListing[]; what: string; place: string; h1: string; brand?: string }) {
   const v = verifiedCount(o.list), n = o.list.length;
   if (lang === 'hi') return { title: o.h1, description: directAnswer(L, lang, o) };
-  const title = o.brand ? `${o.brand} Dealers in ${o.place} – Address & Contact`
+  const long = o.brand ? `${o.brand} Dealers in ${o.place} – Address & Contact`
     : v ? `Top ${v} ${o.what} in ${o.place} – Verified Dealers & Contacts` : `${o.what} in ${o.place} – Dealers & Contacts`;
+  // Search results cut titles at about 60 characters: drop the ending before the page name.
+  const title = long.length <= 60 ? long : long.split(' – ')[0];
+  const what = n === 1 ? o.what.toLowerCase().replace(/shops\b/, 'shop').replace(/dealers\b/, 'dealer') : o.what.toLowerCase();
   const brands = L.brandsOf(o.list).slice(0, 2).map(({ b }) => b.name);
   const trade = [o.list.some((l) => l.trade?.includes('wholesale')) && 'wholesale', o.list.some((l) => l.trade?.includes('retail')) && 'retail'].filter(Boolean) as string[];
   const description = n
-    ? `${v ? `${v} verified of ${n}` : n} ${o.what.toLowerCase()} in ${o.place}.${brands.length ? ` Brands: ${join(lang, brands)}.` : ''}${trade.length ? ` ${trade.join(' and ').replace(/^w/, 'W').replace(/^r/, 'R')}.` : ''} See address and hours, then call or WhatsApp.`
+    ? `${v ? `${v} verified of ${n}` : n} ${what} in ${o.place}.${brands.length ? ` Brands: ${join(lang, brands)}.` : ''}${trade.length ? ` ${trade.join(' and ').replace(/^w/, 'W').replace(/^r/, 'R')}.` : ''} See address and hours, then call or WhatsApp.`
     : `${o.what} in ${o.place}: find dealers with address, brands and opening hours on Mere Points, or list your shop free.`;
   return { title, description };
 }
@@ -258,7 +261,7 @@ export async function shopMeta(lang: Lang, city: string, slug: string): Promise<
   const place = [area, cityN].filter(Boolean).join(', ');
   const title = lang === 'hi' ? `${listingName(lang, l)}, ${place} | ${cat}` : `${l.name}, ${place} | ${cat.replace(/s$/, '')}`;
   const bio = pick(lang, l.bio, l.bioHi);
-  return seoMeta({ lang, path: urls.shop(lang, city, slug), title, description: bio || shopSummary(L, lang, l), image: l.photos[0] });
+  return seoMeta({ lang, path: urls.shop(lang, city, slug), title, description: bio && bio.length <= 300 && !bio.includes('\n') ? bio : shopSummary(L, lang, l), image: l.photos[0] });
 }
 export async function shopPage(lang: Lang, city: string, slug: string) {
   const L = await lib();

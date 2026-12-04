@@ -10,6 +10,8 @@ ENV SEO_API_URL=$SEO_API_URL
 COPY package*.json ./
 RUN npm ci
 COPY . .
+# Pass a new value to rebuild the pages from fresh shop data without reinstalling packages.
+ARG SEO_CACHE_BUST=""
 RUN npm run build
 
 FROM nginx:1.27-alpine

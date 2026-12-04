@@ -1,14 +1,19 @@
 import type { Metadata } from 'next';
+import { PageLd } from '@/components/page-ld';
+import { pageMeta } from '@/lib/page-meta';
 import Link from 'next/link';
 import { H, LegalPage } from '@/components/site';
 import { COMPANY as C } from '@/lib/company';
 
-export const metadata: Metadata = { title: 'Privacy policy | Mere Points' };
+export const metadata: Metadata = pageMeta('/privacy/', 'Privacy policy | Mere Points',
+  'How Mere Points collects, uses, stores and protects the personal data of shop owners, staff, customers and website visitors, and your choices.');
 
 const TOC = ['Who we are', 'What this covers', 'Information we collect', 'How we use it', 'What shops see', 'Who we share it with', 'Payments', 'How long we keep it', 'Security', 'Your rights and choices', 'Children', 'Where data is processed', 'Changes', 'Contact and Grievance Officer'];
 
 export default function Privacy() {
   return (
+    <>
+    <PageLd path="/privacy/" name="Privacy policy" />
     <LegalPage title="Privacy policy" toc={TOC} intro={<>
       <p>{C.brand} lets building-material shops reward their regular customers with points. This policy explains what information we handle to do that, why, who sees it, how long we keep it and the choices you have. It is written to be read, so it uses plain language.</p>
       <div className="short"><b>The short version.</b> We use your information only to run your points, your shop account and payouts. A shop sees your details only after you buy there. We do not sell your data, we do not share it with other shops, and we do not use it to train AI models.</div>
@@ -102,5 +107,6 @@ export default function Privacy() {
       <p>{C.grievanceOfficer}<br />{C.legalName}<br />{C.address}<br />Email: <a href={`mailto:${C.supportEmail}`}>{C.supportEmail}</a></p>
       <p>We acknowledge complaints within 24 hours and aim to resolve them within 15 days.</p>
     </LegalPage>
+    </>
   );
 }

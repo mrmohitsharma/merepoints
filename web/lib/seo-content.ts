@@ -4,7 +4,7 @@
  * with real numbers and names, so each page says something specific about its own shops.
  * Hand-written text from Super Admin (page intro, FAQ, shop bio) always comes first.
  */
-import type { Lang, Library, SeoListing, PageText } from './seo-data';
+import { type Lang, type Library, type SeoListing, type PageText, verifiedCount } from './seo-data';
 
 export const T = {
   en: {
@@ -94,6 +94,23 @@ export function listIntro(L: Library, lang: Lang, o: { city: string; list: SeoLi
   return out;
 }
 
+/** Two factual sentences shown right under the heading, so search and AI engines can quote them. */
+export function directAnswer(L: Library, lang: Lang, o: { city: string; list: SeoListing[]; what: string; place: string }) {
+  const n = o.list.length, v = verifiedCount(o.list);
+  const what = o.what.toLowerCase();
+  if (lang === 'hi') {
+    return n ? `${o.place} में Mere Points पर ${fmt(lang, n)} ${o.what} सूचीबद्ध हैं, जिनमें ${fmt(lang, v)} सत्यापित हैं। हर दुकान का पता, खुलने का समय और ब्रांड नीचे देखें।`
+      : `${o.place} में ${o.what} अभी सूचीबद्ध नहीं हैं। अपनी दुकान जोड़ने के लिए रजिस्टर करें।`;
+  }
+  if (!n) return `No ${what} are listed in ${o.place} on Mere Points yet. Shop owners can list their shop free.`;
+  const areas = L.areasOf(o.city, o.list).slice(0, 2).map(({ a }) => a.name);
+  const brands = L.brandsOf(o.list).slice(0, 3).map(({ b }) => b.name);
+  const wholesale = o.list.filter((l) => l.trade?.includes('wholesale')).length;
+  return `Mere Points lists ${n} ${n === 1 ? what.replace(/shops\b/, 'shop') : what} in ${o.place}${v ? `, ${v} of them verified` : ''}${areas.length ? `, including shops in ${join(lang, areas)}` : ''}. ` +
+    (brands.length ? `Brands stocked include ${join(lang, brands)}` : 'Each listing shows the full address and opening hours') +
+    (wholesale ? `; ${wholesale} ${wholesale === 1 ? 'sells' : 'sell'} wholesale.` : '.');
+}
+
 /** FAQ built from the shops on the page. Admin-written questions come first. */
 export function listFaq(L: Library, lang: Lang, o: { city: string; list: SeoListing[]; what: string; place: string; area?: string }, own?: PageText) {
   const faq: { q: string; a: string }[] = (own?.faq ?? []).map((f) => ({ q: lang === 'hi' ? f.qHi || f.q : f.q, a: lang === 'hi' ? f.aHi || f.a : f.a }));
@@ -116,12 +133,19 @@ export function listFaq(L: Library, lang: Lang, o: { city: string; list: SeoList
     if (areas.length) faq.push({ q: `Where are the ${what} in ${o.place}?`, a: `Most are in ${join(lang, areas)}. Each shop page has the full address and a map.` });
     if (brands.length) faq.push({ q: `Which brands do ${what} in ${o.place} stock?`, a: `${join(lang, brands)}. Each shop page lists the brands that shop keeps.` });
     if (delivery) faq.push({ q: 'Do these shops deliver to site?', a: `Yes, ${fmt(lang, delivery)} of them deliver to your home or site.` });
+    const wholesale = list.filter((l) => l.trade?.includes('wholesale')).length;
+    const gst = list.filter((l) => l.services.includes('gst_bill')).length;
+    const timed = list.filter((l) => l.hours).length;
+    if (wholesale) faq.push({ q: `Can I buy wholesale in ${o.place}?`, a: `Yes, ${wholesale} of the listed shops sell wholesale. Use the Wholesale filter and call the shop for bulk rates.` });
+    if (gst) faq.push({ q: 'Do these shops give a GST invoice?', a: `${gst} of the listed shops say they give a GST bill. Confirm with the shop before you buy.` });
+    if (timed) faq.push({ q: 'What are the shop timings?', a: `Timings differ by shop. ${timed} of the listed shops show their opening hours on their card; call before visiting on holidays.` });
     if (credit) faq.push({ q: 'Do they give credit to regular buyers?', a: `${fmt(lang, credit)} shops give credit to regular buyers and contractors. Ask the shop for its terms.` });
     faq.push({ q: 'How can carpenters and painters earn rewards when they buy here?', a: members
       ? `${fmt(lang, members)} of these shops are on Mere Points. Register free in the Mere Points app, show your QR at billing and earn points; redeem them at the shop for cash or gifts.`
       : 'Register free in the Mere Points app and ask your shop to join Mere Points. You then earn points on every bill.' });
   }
-  return faq;
+  const written = own?.faq?.length ?? 0;
+  return list.length ? faq.slice(0, written + 5) : faq.slice(0, written);
 }
 
 /** One-paragraph summary of a shop from its data, shown when the shop has no bio yet (and as meta description). */

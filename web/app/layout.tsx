@@ -3,17 +3,25 @@ import Script from 'next/script';
 import './globals.css';
 import { ToastProvider } from '@/components/ui';
 import RouteTracker from '@/components/route-tracker';
+import { NavDataProvider } from '@/components/footer-data';
+import { lib, urls } from '@/lib/seo-data';
 
 export const metadata: Metadata = {
   title: 'Mere Points',
   description: 'Loyalty points for building-material shops and their Site Experts',
-  metadataBase: new URL('https://merepoints.in'),
+  metadataBase: new URL('https://merepoints.com'),
   openGraph: { title: 'Mere Points', description: 'Loyalty points for building-material shops and their Site Experts', images: ['/brand/icon-512.png'] },
   manifest: '/manifest.webmanifest',
 };
 export const viewport = { themeColor: '#F4AA04' };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const L = await lib();
+  const nav = {
+    cities: L.d.cities.map((c) => ({ slug: c.slug, name: c.name })),
+    searches: L.cityCatPages().filter((x) => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 8)
+      .map((x) => ({ href: urls.cityCat('en', x.city, x.cat), label: `${L.catBySlug(x.cat)!.label} in ${L.city(x.city)!.name}` })),
+  };
   return (
     <html lang="en">
       <head>
@@ -77,7 +85,7 @@ fbq('track', 'PageView');`,
             alt=""
           />
         </noscript>
-        <ToastProvider>{children}</ToastProvider>
+        <NavDataProvider value={nav}><ToastProvider>{children}</ToastProvider></NavDataProvider>
       </body>
     </html>
   );

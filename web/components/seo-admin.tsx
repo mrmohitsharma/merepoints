@@ -10,7 +10,7 @@ import { useAdmin } from '@/lib/admin';
 import { uploadPhoto } from '@/lib/upload';
 import { ago, dateTime, mobile } from '@/lib/format';
 
-const SITE = 'https://merepoints.in';
+const SITE = 'https://merepoints.com';
 export const LISTING_STATUS = {
   draft: { label: 'Draft', tone: 'muted' as const },
   published: { label: 'Live', tone: 'ok' as const },
@@ -84,13 +84,13 @@ export function ListingsTab() {
 
 // ---------------------------------------------------------------- one listing
 const blank = { name: '', nameHi: '', slug: '', citySlug: 'jaipur', areaId: '', addressLine: '', landmark: '', pincode: '', lat: '', lng: '', phone: '', categories: [] as string[],
-  brandIds: [] as number[], services: [] as string[], hours: '', bio: '', bioHi: '', photos: [] as string[], googlePlaceId: '', googleMapsUrl: '', sinceYear: '', shopId: '', status: 'draft' };
+  brandIds: [] as number[], services: [] as string[], tradeTypes: [] as string[], verified: false, hours: '', bio: '', bioHi: '', photos: [] as string[], googlePlaceId: '', googleMapsUrl: '', sinceYear: '', shopId: '', status: 'draft' };
 
 function fromRow(l: any) {
   return {
     name: l.name ?? '', nameHi: l.name_hi ?? '', slug: l.slug ?? '', citySlug: l.city_slug, areaId: l.area_id ? String(l.area_id) : '', addressLine: l.address_line ?? '',
     landmark: l.landmark ?? '', pincode: l.pincode ?? '', lat: l.lat != null ? String(l.lat) : '', lng: l.lng != null ? String(l.lng) : '', phone: l.phone ? String(l.phone).replace(/^91/, '') : '',
-    categories: l.categories ?? [], brandIds: (l.brand_ids ?? []).map(Number), services: l.services ?? [], hours: l.hours ?? '', bio: l.bio ?? '', bioHi: l.bio_hi ?? '',
+    tradeTypes: l.trade_types ?? [], verified: !!l.verified_at, categories: l.categories ?? [], brandIds: (l.brand_ids ?? []).map(Number), services: l.services ?? [], hours: l.hours ?? '', bio: l.bio ?? '', bioHi: l.bio_hi ?? '',
     photos: l.photos ?? [], googlePlaceId: l.google_place_id ?? '', googleMapsUrl: l.google_maps_url ?? '', sinceYear: l.since_year ? String(l.since_year) : '',
     shopId: l.shop_id ? String(l.shop_id) : '', status: l.status,
   };
@@ -102,7 +102,7 @@ function toBody(f: typeof blank) {
     name: f.name, nameHi: f.nameHi || null, slug: f.slug || null, citySlug: f.citySlug, areaId: n(f.areaId), addressLine: f.addressLine, landmark: f.landmark || null,
     pincode: f.pincode || null, lat: n(f.lat), lng: n(f.lng), phone: f.phone || null, categories: f.categories, brandIds: f.brandIds, services: f.services,
     hours: f.hours || null, bio: f.bio || null, bioHi: f.bioHi || null, photos: f.photos, googlePlaceId: f.googlePlaceId || null, googleMapsUrl: f.googleMapsUrl || null,
-    sinceYear: n(f.sinceYear), shopId: n(f.shopId),
+    sinceYear: n(f.sinceYear), shopId: n(f.shopId), tradeTypes: f.tradeTypes, verified: f.verified,
   };
 }
 
@@ -205,6 +205,11 @@ export function ListingEditor({ id }: { id: string }) {
             ))}
           </div>
           <p className="mt-1 text-xs text-muted">Missing a brand? Add it under Areas & brands.</p>
+          <p className="mb-1 mt-5 text-sm font-medium">Sells</p>
+          <Toggle label="Retail" sub="Sells to home owners and walk-in buyers" checked={f.tradeTypes.includes('retail')} onChange={() => set({ tradeTypes: toggle(f.tradeTypes, 'retail') })} />
+          <Toggle label="Wholesale" sub="Listed on the city's wholesale market pages" checked={f.tradeTypes.includes('wholesale')} onChange={() => set({ tradeTypes: toggle(f.tradeTypes, 'wholesale') })} />
+          <p className="mb-1 mt-5 text-sm font-medium">Verification</p>
+          <Toggle label="Verified shop" sub="Tick only after you have checked the shop. Shows the Verified badge." checked={f.verified} onChange={(v: boolean) => set({ verified: v })} />
           <p className="mb-1 mt-5 text-sm font-medium">Services</p>
           {Object.entries(m.services).map(([k, v]: [string, any]) => (
             <Toggle key={k} label={v.en} sub={v.hi} checked={f.services.includes(k)} onChange={() => set({ services: toggle(f.services, k) })} />
@@ -256,8 +261,8 @@ export function ListingEditor({ id }: { id: string }) {
 }
 
 // ---------------------------------------------------------------- CSV import
-const SAMPLE = 'name,name_hi,city,area,address,landmark,pincode,phone,categories,brands,services,hours,bio,bio_hi,google_maps_url,google_place_id,lat,lng,photos,since_year,status\n'
-  + '"Shree Ram Plywood",,Jaipur,Malviya Nagar,"12, Main Market",Near Gaurav Tower,302017,9812345678,plywood;hardware,Century Ply;Greenply;Hettich,cutting;gst_bill;home_delivery,"Mon–Sat 9:30 am – 8:30 pm","Family shop since 1998…",,,,26.8530,75.8047,,1998,draft\n';
+const SAMPLE = 'name,name_hi,city,area,address,landmark,pincode,phone,categories,brands,services,hours,bio,bio_hi,google_maps_url,google_place_id,lat,lng,photos,since_year,status,retail_wholesale,verified\n'
+  + '"Shree Ram Plywood",,Jaipur,Malviya Nagar,"12, Main Market",Near Gaurav Tower,302017,9812345678,plywood;hardware,Century Ply;Greenply;Hettich,cutting;gst_bill;home_delivery,"Mon–Sat 9:30 am – 8:30 pm","Family shop since 1998…",,,,26.8530,75.8047,,1998,draft,retail;wholesale,no\n';
 
 export function ImportTab() {
   const toast = useToast();
@@ -310,6 +315,64 @@ export function ImportTab() {
   );
 }
 
+// ---------------------------------------------------------------- monthly material rates
+const RATE_SAMPLE = 'city,material,brand,spec,unit,price_min,price_max,date,source\n';
+
+export function RatesTab() {
+  const toast = useToast();
+  const { can } = useAdmin();
+  const list = useAsync(() => adminApi.get<any[]>('admin/seo/rates'));
+  const [csv, setCsv] = useState('');
+  const [name, setName] = useState('');
+  const [res, setRes] = useState<any>(null);
+  const [busy, setBusy] = useState('');
+  async function run(dryRun: boolean) {
+    setBusy(dryRun ? 'check' : 'import');
+    try {
+      const r = await adminApi.post<any>('admin/seo/rates/import', { csv, dryRun });
+      setRes(r);
+      if (r.saved) { toast.ok(`${r.ok} prices saved. Press “Publish website” to put them online.`); list.reload(true); }
+    } catch (e) { toast.error(e); } finally { setBusy(''); }
+  }
+  async function remove(id: number) {
+    if (!confirm('Delete this price?')) return;
+    try { await adminApi.del(`admin/seo/rates/${id}`); list.reload(true); } catch (e) { toast.error(e); }
+  }
+  return (
+    <div className="space-y-5">
+      <Card title="Upload this month's rates">
+        <Note>One row per price. material: <b>cement</b>, <b>plywood</b>, <b>paint</b> or <b>steel</b>. date: YYYY-MM-DD. Write where the price came from in <b>source</b>. A rate page goes to Google only while its newest date is under 45 days old and the page has 3 verified dealers.</Note>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <a className="text-sm font-semibold text-brand hover:underline" download="rates-template.csv" href={`data:text/csv;charset=utf-8,${encodeURIComponent(RATE_SAMPLE)}`}>Download template</a>
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-white px-4 py-2 text-sm font-semibold hover:bg-page">
+            <Upload size={16} />{name || 'Choose CSV file'}
+            <input type="file" accept=".csv,text/csv" className="hidden" onChange={async (e) => { const file = e.target.files?.[0]; if (file) { setName(file.name); setCsv(await file.text()); setRes(null); } }} />
+          </label>
+          <Button variant="secondary" disabled={!csv || !can('owner', 'ops')} busy={busy === 'check'} onClick={() => run(true)}>Check file</Button>
+          <Button disabled={!res?.dryRun || res.failed > 0 || res.ok === 0} busy={busy === 'import'} onClick={() => run(false)}>Save prices</Button>
+        </div>
+        {res && <div className="mt-3 max-h-60 overflow-y-auto text-sm">
+          <p className="font-medium">{res.ok} good, {res.failed} with problems{res.failed ? '. Fix the file; nothing is saved until every row is good.' : ''}</p>
+          {res.rows.filter((r: any) => !r.ok).map((r: any) => <div key={r.line} className="border-b border-line py-1">Row {r.line}: <span className="text-bad">{r.errors.join('; ')}</span></div>)}
+        </div>}
+      </Card>
+      <Async state={list} empty={<Empty title="No rates uploaded yet" />}>
+        {(rows) => (
+          <Table rows={rows} rowKey={(r) => r.id} cols={[
+            { key: 'd', label: 'Date', render: (r) => r.as_of },
+            { key: 'c', label: 'City', render: (r) => r.city_slug },
+            { key: 'm', label: 'Material', render: (r) => r.material },
+            { key: 'b', label: 'Brand and spec', render: (r) => <div><div className="font-medium">{r.brand}</div><div className="text-xs text-muted">{r.spec}</div></div> },
+            { key: 'p', label: 'Price (₹)', render: (r) => <span>{r.price_min} – {r.price_max} <span className="text-muted">{r.unit}</span></span> },
+            { key: 's', label: 'Source', render: (r) => <span className="text-muted">{r.source ?? '—'}</span> },
+            { key: 'x', label: '', render: (r) => (can('owner', 'ops') ? <Button size="sm" variant="secondary" onClick={() => remove(r.id)}>Delete</Button> : null) },
+          ]} />
+        )}
+      </Async>
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- areas & brands
 export function AreasBrandsTab() {
   const toast = useToast();
@@ -337,7 +400,7 @@ export function AreasBrandsTab() {
       {(m) => (
         <div className="grid gap-5 lg:grid-cols-2">
           <Card title="Areas" action={<div className="flex gap-2"><Select value={city} onChange={(e) => setCity(e.target.value)}>{m.cities.map((c: any) => <option key={c.slug} value={c.slug}>{c.name}</option>)}</Select>{can('owner', 'ops') && <Button size="sm" onClick={() => setArea({ name: '', name_hi: '' })}>+ Area</Button>}</div>}>
-            <Note>Area pages (e.g. “Plywood shops in Malviya Nagar”) go to Google once they have 3 or more live shops.</Note>
+            <Note>Area pages (e.g. “Plywood shops in Malviya Nagar”) are made only in Tier-1 metro cities, for areas with 8 or more verified shops. Elsewhere areas are filters on the city pages.</Note>
             <div className="mt-3 max-h-[520px] divide-y divide-line overflow-y-auto text-sm">
               {m.areas.filter((a: any) => a.city_slug === city).map((a: any) => (
                 <button key={a.id} type="button" onClick={() => can('owner', 'ops') && setArea(a)} className="flex w-full items-center justify-between py-2 text-left hover:bg-page">
@@ -347,7 +410,7 @@ export function AreasBrandsTab() {
             </div>
           </Card>
           <Card title="Brands" action={can('owner', 'ops') && <Button size="sm" onClick={() => setBrand({ name: '', categories: [] })}>+ Brand</Button>}>
-            <Note>Each brand with 3+ live shops in a city gets a page like “Century Ply dealers in Jaipur”.</Note>
+            <Note>A brand page like “Century Ply dealers in Jaipur” goes to Google once it has 3 or more verified shops.</Note>
             <div className="mt-3 max-h-[520px] divide-y divide-line overflow-y-auto text-sm">
               {m.brands.map((b: any) => (
                 <button key={b.id} type="button" onClick={() => can('owner', 'ops') && setBrand(b)} className="flex w-full items-center justify-between py-2 text-left hover:bg-page">
@@ -398,7 +461,7 @@ export function TextsTab() {
     try { await adminApi.put('admin/seo/page-texts', { key: key.replace(/^\/|\/$/g, ''), intro: txt.intro || null, introHi: txt.introHi || null, faq: txt.faq.filter((x: any) => x.q && x.a) }); toast.ok('Saved'); } catch (e) { toast.error(e); }
   }
   async function saveCity() {
-    try { await adminApi.put(`admin/seo/cities/${city.slug}`, { name: city.name, nameHi: city.name_hi, state: city.state, stateHi: city.state_hi, intro: city.intro || null, introHi: city.intro_hi || null, active: city.active }); toast.ok('Saved'); setCity(null); meta.reload(true); } catch (e) { toast.error(e); }
+    try { await adminApi.put(`admin/seo/cities/${city.slug}`, { name: city.name, nameHi: city.name_hi, state: city.state, stateHi: city.state_hi, intro: city.intro || null, introHi: city.intro_hi || null, active: city.active, tier: city.tier }); toast.ok('Saved'); setCity(null); meta.reload(true); } catch (e) { toast.error(e); }
   }
   async function saveCat() {
     try { await adminApi.put(`admin/seo/categories/${cat.code}`, { seoSlug: cat.seo_slug, nameHi: cat.name_hi, shopsLabel: cat.shops_label, shopsLabelHi: cat.shops_label_hi }); toast.ok('Saved'); setCat(null); meta.reload(true); } catch (e) { toast.error(e); }
@@ -408,7 +471,7 @@ export function TextsTab() {
       {(m) => (
         <div className="grid gap-5 lg:grid-cols-2">
           <Card title="Page intro & FAQ" className="lg:col-span-2">
-            <Note>Your own words at the top of a page, before the text made from the shop data. Page key = the page link without the language, e.g. <b>jaipur</b>, <b>jaipur/plywood-shops</b>, <b>jaipur/malviya-nagar/plywood-shops</b>, <b>jaipur/brands/century-ply</b>.</Note>
+            <Note>Your own words at the top of a page, before the text made from the shop data. Page key = the page link without the language, e.g. <b>jaipur</b>, <b>jaipur/plywood-shops</b>, <b>jaipur/malviya-nagar/plywood-shops</b>, <b>jaipur/century-ply-dealers</b>.</Note>
             <div className="mt-3 flex gap-2"><Input value={key} onChange={(e) => setKey(e.target.value)} /><Button variant="secondary" onClick={loadText}>Open</Button></div>
             {txt && <div className="mt-4 space-y-3">
               <div className="grid gap-3 lg:grid-cols-2">
@@ -451,6 +514,7 @@ export function TextsTab() {
               </div>
               <Field label="City page intro (English)"><Textarea rows={4} value={city.intro ?? ''} onChange={(e) => setCity({ ...city, intro: e.target.value })} /></Field>
               <Field label="City page intro (Hindi)"><Textarea rows={4} value={city.intro_hi ?? ''} onChange={(e) => setCity({ ...city, intro_hi: e.target.value })} /></Field>
+              <Field label="City tier" hint="Area pages are made only for Tier-1 metros."><Select value={String(city.tier ?? 2)} onChange={(e) => setCity({ ...city, tier: Number(e.target.value) })}><option value="2">Tier-2 / Tier-3</option><option value="1">Tier-1 metro</option></Select></Field>
               <Toggle label="City pages on the website" checked={city.active} onChange={(v) => setCity({ ...city, active: v })} />
             </div>}
           </Modal>

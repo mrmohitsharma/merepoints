@@ -6,7 +6,7 @@ import { Check, Download, ShieldCheck, Smartphone, Sparkles, X } from 'lucide-re
 import { COMPANY } from '@/lib/company';
 import { track, safeApkDownload } from '@/lib/track';
 
-export function AppDownloadPopup() {
+export function AppDownloadPopup({ autoOpen = true }: { autoOpen?: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isDismissed, setIsDismissed] = useState(true); // default true to avoid SSR flash
 
@@ -17,7 +17,7 @@ export function AppDownloadPopup() {
 
     // Auto-open once per session after short delay (1.2s)
     const closed = sessionStorage.getItem('mp_app_popup_closed');
-    if (!closed) {
+    if (!closed && autoOpen) {
       setIsDismissed(false);
       const timer = setTimeout(() => {
         setIsOpen(true);
@@ -30,7 +30,7 @@ export function AppDownloadPopup() {
       setIsDismissed(true);
     }
     return () => window.removeEventListener('open-app-download', handleOpen);
-  }, []);
+  }, [autoOpen]);
 
   const handleClose = () => {
     setIsOpen(false);

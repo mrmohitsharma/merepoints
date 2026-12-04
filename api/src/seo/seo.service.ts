@@ -18,6 +18,10 @@ export const SEO_SERVICES: Record<string, { en: string; hi: string }> = {
   samples: { en: 'Samples & catalogues', hi: 'सैंपल और कैटलॉग' },
 };
 
+/** Materials with a monthly rate page. */
+export const RATE_MATERIALS = ['cement', 'plywood', 'paint', 'steel'] as const;
+export const TRADE_TYPES = ['retail', 'wholesale'] as const;
+
 export const slugify = (s: string) =>
   s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'shop';
 
@@ -56,6 +60,8 @@ export const ListingInput = z.object({
   googlePlaceId: opt(z.string().max(300)),
   googleMapsUrl: opt(z.string().max(1000)),
   sinceYear: z.number().int().min(1900).max(2100).nullable().optional(),
+  tradeTypes: z.array(z.enum(TRADE_TYPES)).max(2).optional(),
+  verified: z.boolean().optional(), // left out = unchanged
 });
 export type ListingInput = z.infer<typeof ListingInput>;
 
@@ -75,10 +81,10 @@ export class SeoService {
     return { cities, areas, categories, brands, services: SEO_SERVICES };
   }
 
-  async saveCity(adminId: number, slug: string, b: { name: string; nameHi: string; state: string; stateHi: string; intro?: string | null; introHi?: string | null; active?: boolean; sort?: number }, create: boolean) {
+  async saveCity(adminId: number, slug: string, b: { name: string; nameHi: string; state: string; stateHi: string; intro?: string | null; introHi?: string | null; active?: boolean; sort?: number; tier?: number }, create: boolean) {
     if (create && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) throw E.bad('BAD_SLUG', 'City link: small letters, numbers and dashes');
     // City pages live at merepoints.in/<city>/, next to the site's own pages.
-    if (create && ['admin', 'merchant', 'shop', 'hi', 'explore', 'contact', 'terms', 'privacy', 'refunds', 'get-started', 'delete-account', 'brand', 'api', 'sitemap', 'robots'].includes(slug)) {
+    if (create && ['admin', 'merchant', 'shop', 'hi', 'explore', 'contact', 'terms', 'privacy', 'refunds', 'get-started', 'delete-account', 'brand', 'brands', 'about', 'methodology', 'api', 'sitemap', 'robots'].includes(slug)) {
       throw E.bad('RESERVED', 'That link is used by the website; pick another');
     }
     const r = create
@@ -89,6 +95,7 @@ export class SeoService {
           `UPDATE seo_cities SET name = $2, name_hi = $3, state = $4, state_hi = $5, intro = $6, intro_hi = $7, active = COALESCE($8, active), sort = COALESCE($9, sort)
             WHERE slug = $1 RETURNING slug`, [slug, b.name, b.nameHi, b.state, b.stateHi, b.intro ?? null, b.introHi ?? null, b.active ?? null, b.sort ?? null]);
     if (!r.rowCount) throw create ? E.conflict('EXISTS', 'That city is already there') : E.notFound('City');
+    if (b.tier) await this.db.pool.query('UPDATE seo_cities SET tier = $2 WHERE slug = $1', [slug, b.tier]);
     await this.audit(adminId, create ? 'seo.city.create' : 'seo.city.update', slug, b);
     return { ok: true };
   }
@@ -214,7 +221,7 @@ export class SeoService {
       i.name, i.nameHi ?? null, i.citySlug, i.areaId ?? null, i.addressLine, i.landmark ?? null, i.pincode ?? null, i.lat ?? null, i.lng ?? null,
       i.phone ? normalizeMobile(i.phone) : null, [...new Set(i.categories)], [...new Set(i.brandIds)], [...new Set(i.services)], i.hours ?? null,
       i.bio ?? null, i.bioHi ?? null, i.photos, placeIdFrom(i.googlePlaceId) ?? placeIdFrom(i.googleMapsUrl) ?? i.googlePlaceId ?? null,
-      i.googleMapsUrl ?? null, i.sinceYear ?? null, i.shopId ?? null,
+      i.googleMapsUrl ?? null, i.sinceYear ?? null, i.shopId ?? null, i.tradeTypes ? [...new Set(i.tradeTypes)] : null, i.verified ?? null,
     ];
   }
 
@@ -225,8 +232,9 @@ export class SeoService {
     try {
       const r = await this.db.one(
         `INSERT INTO seo_listings (name, name_hi, city_slug, area_id, address_line, landmark, pincode, lat, lng, phone, categories, brand_ids, services, hours,
-                                   bio, bio_hi, photos, google_place_id, google_maps_url, since_year, shop_id, slug, status, source, published_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23::listing_status,$24, CASE WHEN $23 = 'published' THEN now() END)
+                                   bio, bio_hi, photos, google_place_id, google_maps_url, since_year, shop_id, trade_types, verified_at, slug, status, source, published_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,COALESCE($22::text[],'{}'),CASE WHEN $23::boolean THEN now() END,
+                 $24,$25::listing_status,$26, CASE WHEN $25 = 'published' THEN now() END)
          RETURNING id, slug`, [...this.row(i), slug, status, source]);
       await this.audit(adminId, 'seo.listing.create', String(r.id), { slug, source });
       return this.getListing(r.id);
@@ -244,11 +252,13 @@ export class SeoService {
       await this.db.pool.query(
         `UPDATE seo_listings SET name = $1, name_hi = $2, city_slug = $3, area_id = $4, address_line = $5, landmark = $6, pincode = $7, lat = $8, lng = $9,
                 phone = $10, categories = $11, brand_ids = $12, services = $13, hours = $14, bio = $15, bio_hi = $16, photos = $17, google_place_id = $18,
-                google_maps_url = $19, since_year = $20, shop_id = $21, slug = $22,
-                status = COALESCE($23::listing_status, status),
-                published_at = CASE WHEN $23 = 'published' AND status <> 'published' THEN now() ELSE published_at END,
+                google_maps_url = $19, since_year = $20, shop_id = $21, trade_types = COALESCE($22::text[], trade_types),
+                verified_at = CASE WHEN $23::boolean IS NULL THEN verified_at WHEN $23 THEN COALESCE(verified_at, now()) END,
+                slug = $24,
+                status = COALESCE($25::listing_status, status),
+                published_at = CASE WHEN $25 = 'published' AND status <> 'published' THEN now() ELSE published_at END,
                 updated_at = now()
-          WHERE id = $24`, [...this.row(i), slug, i.status ?? null, id]);
+          WHERE id = $26`, [...this.row(i), slug, i.status ?? null, id]);
     } catch (e: any) {
       if (e?.code === '23505' && String(e?.constraint ?? '').includes('shop_id')) throw E.conflict('SHOP_HAS_PAGE', 'That Mere Points shop already has a public page');
       throw e;
@@ -291,7 +301,7 @@ export class SeoService {
 
   // ---------------------------------------------------------------- CSV import
   static CSV_COLUMNS = ['name', 'name_hi', 'city', 'area', 'address', 'landmark', 'pincode', 'phone', 'categories', 'brands', 'services', 'hours',
-    'bio', 'bio_hi', 'google_maps_url', 'google_place_id', 'lat', 'lng', 'photos', 'since_year', 'status'];
+    'bio', 'bio_hi', 'google_maps_url', 'google_place_id', 'lat', 'lng', 'photos', 'since_year', 'status', 'retail_wholesale', 'verified'];
 
   /**
    * Rows from a spreadsheet (CSV text). Lists inside a cell are separated by ";" or "|".
@@ -357,11 +367,12 @@ export class SeoService {
         if (id) brandIds.push(id);
       }
       const num = (s?: string) => (s ? Number(s) : null);
+      const trade = list(v.retail_wholesale).map((t) => t.toLowerCase());
       const input = ListingInput.safeParse({
         name: v.name, nameHi: v.name_hi, citySlug: city ?? '', areaId, addressLine: v.address || v.area || v.city, landmark: v.landmark, pincode: v.pincode,
         lat: num(v.lat), lng: num(v.lng), phone: v.phone, categories: cats.filter(Boolean), brandIds, services: services.filter(Boolean), hours: v.hours,
         bio: v.bio, bioHi: v.bio_hi, photos: list(v.photos), googleMapsUrl: v.google_maps_url, googlePlaceId: v.google_place_id,
-        sinceYear: num(v.since_year), status: ['draft', 'published', 'hidden'].includes(v.status) ? v.status : 'draft',
+        sinceYear: num(v.since_year), tradeTypes: trade.length ? trade : undefined, verified: /^(yes|true|1)$/i.test(v.verified ?? ''), status: ['draft', 'published', 'hidden'].includes(v.status) ? v.status : 'draft',
       });
       if (!input.success) errors.push(...input.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
       if (input.success && v.phone) {
@@ -377,6 +388,71 @@ export class SeoService {
       }
     }
     return { dryRun, total: out.length, ok: out.filter((o) => o.ok).length, failed: out.filter((o) => !o.ok).length, newAreas: [...newAreas], newBrands: [...newBrands], rows: out };
+  }
+
+  // ---------------------------------------------------------------- material rates (uploaded about once a month)
+  static RATE_COLUMNS = ['city', 'material', 'brand', 'spec', 'unit', 'price_min', 'price_max', 'date', 'source'];
+
+  listRates() {
+    return this.db.many(
+      `SELECT id, city_slug, material, brand, spec, unit, price_min::float AS price_min, price_max::float AS price_max, to_char(as_of, 'YYYY-MM-DD') AS as_of, source
+         FROM material_rates ORDER BY as_of DESC, city_slug, material, brand, spec LIMIT 1000`);
+  }
+
+  /** One row per price. All rows must be good, otherwise nothing is saved. Uploading a city + material + date again replaces it. */
+  async importRates(adminId: number, csv: string, dryRun: boolean) {
+    const rows = parseCsv(csv.replace(/^\uFEFF/, ''));
+    if (rows.length < 2) throw E.bad('EMPTY', 'The file needs a header row and at least one price');
+    const head = rows[0].map((h) => h.trim().toLowerCase().replace(/\s+/g, '_'));
+    const missing = SeoService.RATE_COLUMNS.filter((c) => c !== 'source' && !head.includes(c));
+    if (missing.length) throw E.bad('BAD_HEADER', `Missing columns: ${missing.join(', ')}`);
+    const cities = await this.db.many<{ slug: string; name: string }>('SELECT slug, name FROM seo_cities');
+    const cityBy = new Map<string, string>();
+    for (const c of cities) for (const k of [c.slug, c.name]) cityBy.set(k.toLowerCase(), c.slug);
+    const tomorrow = new Date(Date.now() + 36 * 3600e3).toISOString().slice(0, 10);
+    const out: { line: number; ok: boolean; errors: string[]; label: string }[] = [];
+    const good: unknown[][] = [];
+    const seen = new Set<string>();
+    for (let r = 1; r < rows.length; r++) {
+      const cells = rows[r];
+      if (cells.every((c) => !c.trim())) continue;
+      const v: Record<string, string> = {};
+      head.forEach((h, k) => { v[h] = (cells[k] ?? '').trim(); });
+      const errors: string[] = [];
+      const city = cityBy.get((v.city ?? '').toLowerCase());
+      if (!city) errors.push(`city "${v.city}" is not set up`);
+      const material = (v.material ?? '').toLowerCase();
+      if (!(RATE_MATERIALS as readonly string[]).includes(material)) errors.push(`material must be one of ${RATE_MATERIALS.join(', ')}`);
+      for (const [k, max] of [['brand', 80], ['spec', 80], ['unit', 30]] as const) if (!v[k] || v[k].length > max) errors.push(`${k} is empty or too long`);
+      const min = Number(v.price_min), max = Number(v.price_max);
+      if (!(min > 0) || !(max >= min) || max > 1e9) errors.push('prices must be numbers, with price_max not below price_min');
+      const d = v.date ?? '';
+      const real = /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
+      if (!real || d > tomorrow) errors.push('date must be YYYY-MM-DD and not in the future');
+      if ((v.source ?? '').length > 200) errors.push('source is too long');
+      const key = [city, material, v.brand, v.spec, v.unit, d].join('|').toLowerCase();
+      if (seen.has(key)) errors.push('same price line appears twice');
+      seen.add(key);
+      out.push({ line: r + 1, ok: !errors.length, errors, label: [v.city, v.material, v.brand, v.spec].join(' · ') });
+      if (!errors.length) good.push([city, material, v.brand, v.spec, v.unit, min, max, d, v.source || null]);
+    }
+    const failed = out.filter((o) => !o.ok).length;
+    const saved = !dryRun && !failed && good.length > 0;
+    if (saved) {
+      await this.db.tx(async (c) => {
+        for (const k of new Set(good.map((g) => `${g[0]}|${g[1]}|${g[7]}`))) await c.query('DELETE FROM material_rates WHERE city_slug = $1 AND material = $2 AND as_of = $3', k.split('|'));
+        for (const g of good) await c.query('INSERT INTO material_rates (city_slug, material, brand, spec, unit, price_min, price_max, as_of, source) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)', g);
+      });
+      await this.audit(adminId, 'seo.rates.import', null, { rows: good.length });
+    }
+    return { dryRun, saved, total: out.length, ok: good.length, failed, rows: out };
+  }
+
+  async deleteRate(adminId: number, id: number) {
+    const r = await this.db.pool.query('DELETE FROM material_rates WHERE id = $1 RETURNING id', [id]);
+    if (!r.rowCount) throw E.notFound('Rate');
+    await this.audit(adminId, 'seo.rates.delete', String(id), {});
+    return { ok: true };
   }
 
   // ---------------------------------------------------------------- reviews
@@ -429,8 +505,8 @@ export class SeoService {
    * phone numbers only for Mere Points shops.
    */
   async exportForSite() {
-    const [cities, areas, categories, brands, texts, listings, reviews] = await Promise.all([
-      this.db.many('SELECT slug, name, name_hi, state, state_hi, intro, intro_hi FROM seo_cities WHERE active ORDER BY sort, name'),
+    const [cities, areas, categories, brands, texts, listings, reviews, rates] = await Promise.all([
+      this.db.many('SELECT slug, name, name_hi, state, state_hi, intro, intro_hi, tier FROM seo_cities WHERE active ORDER BY sort, name'),
       this.db.many('SELECT id, city_slug, slug, name, name_hi FROM seo_areas WHERE active ORDER BY name'),
       this.db.many('SELECT code, name, name_hi, seo_slug, shops_label, shops_label_hi FROM categories WHERE active AND seo_slug IS NOT NULL ORDER BY sort'),
       this.db.many('SELECT id, slug, name, categories FROM brands WHERE active ORDER BY sort, name'),
@@ -451,6 +527,12 @@ export class SeoService {
            FROM shop_reviews r JOIN users u ON u.id = r.customer_id
           WHERE NOT r.hidden AND r.body IS NOT NULL AND r.shop_id IN (SELECT shop_id FROM seo_listings WHERE status = 'published' AND shop_id IS NOT NULL)
           ORDER BY r.updated_at DESC`),
+      // Newest upload for each city and material.
+      this.db.many(
+        `SELECT city_slug, material, brand, spec, unit, price_min::float AS min, price_max::float AS max, to_char(as_of, 'YYYY-MM-DD') AS date, source
+           FROM material_rates r
+          WHERE as_of = (SELECT max(as_of) FROM material_rates x WHERE x.city_slug = r.city_slug AND x.material = r.material)
+          ORDER BY brand, spec`),
     ]);
     const areaById = new Map(areas.map((a: any) => [Number(a.id), a]));
     const brandById = new Map(brands.map((b: any) => [Number(b.id), b]));
@@ -464,7 +546,8 @@ export class SeoService {
       generatedAt: new Date().toISOString(),
       contactPhone: config.seller.phone,
       services: SEO_SERVICES,
-      cities: cities.map((c: any) => ({ slug: c.slug, name: c.name, nameHi: c.name_hi, state: c.state, stateHi: c.state_hi, intro: c.intro, introHi: c.intro_hi })),
+      cities: cities.map((c: any) => ({ slug: c.slug, name: c.name, nameHi: c.name_hi, state: c.state, stateHi: c.state_hi, intro: c.intro, introHi: c.intro_hi, tier: c.tier })),
+      rates: rates.map((r: any) => ({ city: r.city_slug, material: r.material, brand: r.brand, spec: r.spec, unit: r.unit, min: r.min, max: r.max, date: r.date, source: r.source })),
       areas: areas.map((a: any) => ({ id: Number(a.id), city: a.city_slug, slug: a.slug, name: a.name, nameHi: a.name_hi })),
       categories: categories.map((c: any) => ({ code: c.code, slug: c.seo_slug, name: c.name, nameHi: c.name_hi ?? c.name, label: c.shops_label ?? c.name, labelHi: c.shops_label_hi ?? c.shops_label ?? c.name })),
       brands: brands.map((b: any) => ({ id: Number(b.id), slug: b.slug, name: b.name, categories: b.categories })),
@@ -479,7 +562,7 @@ export class SeoService {
           address: l.address_line, landmark: l.landmark, pincode: l.pincode, lat: l.lat, lng: l.lng,
           phone: member ? l.phone : null,
           categories: l.categories, brands: (l.brand_ids as number[]).map((id) => brandById.get(Number(id))?.slug).filter(Boolean),
-          services: l.services, hours: l.hours, bio: l.bio, bioHi: l.bio_hi, photos: l.photos,
+          services: l.services, hours: l.hours, verified: !!l.verified_at, trade: l.trade_types, bio: l.bio, bioHi: l.bio_hi, photos: l.photos,
           googlePlaceId: l.google_place_id, googleMapsUrl: l.google_maps_url, sinceYear: l.since_year,
           member: member ? { rewardPercentMin: pcts.length ? Math.min(...pcts) : null, rewardPercentMax: pcts.length ? Math.max(...pcts) : null, customers: l.members } : null,
           rating: member && l.rating_count ? { value: Number(l.rating), count: l.rating_count } : null,

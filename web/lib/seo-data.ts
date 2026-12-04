@@ -7,10 +7,12 @@
  * SEO_REQUIRED=1 (the deploy build): then it fails, so a deploy never wipes the published pages.
  */
 import fs from 'node:fs';
+import { MATERIALS, TOP_BRANDS, type MaterialKey } from './seo-nav';
 
 export type Lang = 'en' | 'hi';
 
-export interface SeoCity { slug: string; name: string; nameHi: string; state: string; stateHi: string; intro: string | null; introHi: string | null }
+export interface SeoCity { slug: string; name: string; nameHi: string; state: string; stateHi: string; intro: string | null; introHi: string | null; tier?: 1 | 2 }
+export interface SeoRate { city: string; material: MaterialKey; brand: string; spec: string; unit: string; min: number; max: number; date: string; source: string | null }
 export interface SeoArea { id: number; city: string; slug: string; name: string; nameHi: string }
 export interface SeoCategory { code: string; slug: string; name: string; nameHi: string; label: string; labelHi: string }
 export interface SeoBrand { id: number; slug: string; name: string; categories: string[] }
@@ -22,13 +24,14 @@ export interface SeoListing {
   photos: string[]; googlePlaceId: string | null; googleMapsUrl: string | null; sinceYear: number | null;
   member: { rewardPercentMin: number | null; rewardPercentMax: number | null; customers: number } | null;
   rating: { value: number; count: number } | null; reviews: SeoReview[]; updatedAt: string;
+  verified?: boolean; trade?: string[];
 }
 export interface PageText { intro: string | null; introHi: string | null; faq: { q: string; a: string; qHi?: string; aHi?: string }[] }
 export interface SeoData {
   generatedAt: string; contactPhone: string;
   services: Record<string, { en: string; hi: string }>;
   cities: SeoCity[]; areas: SeoArea[]; categories: SeoCategory[]; brands: SeoBrand[];
-  texts: Record<string, PageText>; listings: SeoListing[];
+  texts: Record<string, PageText>; listings: SeoListing[]; rates?: SeoRate[];
 }
 
 const EMPTY: SeoData = { generatedAt: new Date(0).toISOString(), contactPhone: '', services: {}, cities: [], areas: [], categories: [], brands: [], texts: {}, listings: [] };
@@ -61,9 +64,18 @@ export function getSeoData(): Promise<SeoData> {
 }
 
 // ---------------------------------------------------------------- rules
-/** Pages listing fewer shops than this are built but kept out of Google (noindex) and the sitemap. */
+/** Pages listing fewer verified shops than this are built but kept out of Google (noindex) and the sitemap. */
 export const MIN_SHOPS_TO_INDEX = 3;
-export const SITE = 'https://merepoints.in';
+/** Tier-1 metros only: an area page needs this many verified shops. */
+export const MIN_SHOPS_FOR_AREA = 8;
+/** Rates are uploaded monthly; older than this and the rate page leaves Google until the next upload. */
+export const RATE_FRESH_DAYS = 45;
+export const SITE = 'https://merepoints.com';
+export const verifiedCount = (list: SeoListing[]) => list.filter((l) => l.verified).length;
+export const thin = (list: SeoListing[]) => verifiedCount(list) < MIN_SHOPS_TO_INDEX;
+export const slugOf = (s: string) => s.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+/** "plywood-shops" → "plywood", used in wholesale page links. */
+export const catWord = (catSlug: string) => catSlug.replace(/-shops$/, '');
 /** Placeholder route param when there is no data yet (static export needs at least one page per route). */
 export const NONE = '_';
 
@@ -73,9 +85,14 @@ export const urls = {
   explore: (lang: Lang) => `${pre(lang)}/explore/`,
   city: (lang: Lang, city: string) => `${pre(lang)}/${city}/`,
   cityCat: (lang: Lang, city: string, cat: string) => `${pre(lang)}/${city}/${cat}/`,
-  area: (lang: Lang, city: string, area: string) => `${pre(lang)}/${city}/${area}/`,
   areaCat: (lang: Lang, city: string, area: string, cat: string) => `${pre(lang)}/${city}/${area}/${cat}/`,
-  brand: (lang: Lang, city: string, brand: string) => `${pre(lang)}/${city}/brands/${brand}/`,
+  brand: (lang: Lang, city: string, brand: string) => `${pre(lang)}/${city}/${brand}-dealers/`,
+  // English only
+  rate: (city: string, seg: string) => `/${city}/${seg}/`,
+  wholesale: (city: string) => `/${city}/wholesale-markets/`,
+  wholesaleCat: (city: string, cat: string) => `/${city}/wholesale-${catWord(cat)}-market/`,
+  stateWholesale: (state: string, cat: string) => `/${state}/wholesale-${catWord(cat)}-dealers/`,
+  brands: () => '/brands/',
   shop: (lang: Lang, city: string, slug: string) => `${pre(lang)}/shop/${city}/${slug}/`,
 };
 /** Same page in the other language. */
@@ -94,6 +111,20 @@ export class Library {
   inCityCat(city: string, code: string) { return this.inCity(city).filter((l) => l.categories.includes(code)); }
   inArea(city: string, area: string) { return this.inCity(city).filter((l) => l.area === area); }
   inAreaCat(city: string, area: string, code: string) { return this.inArea(city, area).filter((l) => l.categories.includes(code)); }
+  wholesale(city: string, code?: string) { return this.inCity(city).filter((l) => l.trade?.includes('wholesale') && (!code || l.categories.includes(code))); }
+  inState(state: string, code: string) {
+    const cities = new Set(this.d.cities.filter((c) => slugOf(c.state) === state).map((c) => c.slug));
+    return this.d.listings.filter((l) => cities.has(l.city) && l.categories.includes(code) && l.trade?.includes('wholesale'));
+  }
+  ratesFor(city: string, material: MaterialKey) { return (this.d.rates ?? []).filter((r) => r.city === city && r.material === material); }
+  ratesFresh(city: string, material: MaterialKey) {
+    const r = this.ratesFor(city, material);
+    return r.length > 0 && Date.now() - Date.parse(r[0].date) <= RATE_FRESH_DAYS * 86400e3;
+  }
+  dealersFor(city: string, material: MaterialKey) { return this.inCityCat(city, MATERIALS.find((m) => m.key === material)!.cat); }
+  rateIndexable(city: string, material: MaterialKey) { return this.ratesFresh(city, material) && !thin(this.dealersFor(city, material)); }
+  /** Does the tier-1 area page for this category exist? */
+  hasAreaCat(city: string, area: string, code: string) { return this.city(city)?.tier === 1 && verifiedCount(this.inAreaCat(city, area, code)) >= MIN_SHOPS_FOR_AREA; }
   withBrand(city: string, brand: string) { return this.inCity(city).filter((l) => l.brands.includes(brand)); }
   text(key: string): PageText | undefined { return this.d.texts[key]; }
 
@@ -118,18 +149,30 @@ export class Library {
   }
 
   // ---- which pages exist (built) and which go to Google
-  cityPages() { return this.d.cities.filter((c) => this.inCity(c.slug).length > 0); }
+  // Every active city has its category, top-brand, rate and wholesale pages, so menu links never break; thin ones are noindex.
+  cityPages() { return this.d.cities; }
   cityCatPages() {
-    return this.cityPages().flatMap((c) => this.catsOf(this.inCity(c.slug)).map(({ c: cat, n }) => ({ city: c.slug, cat: cat.slug, code: cat.code, n })));
-  }
-  areaPages() {
-    return this.cityPages().flatMap((c) => this.areasOf(c.slug, this.inCity(c.slug)).map(({ a, n }) => ({ city: c.slug, area: a.slug, n })));
+    return this.cityPages().flatMap((c) => this.d.categories.map((cat) => ({ city: c.slug, cat: cat.slug, code: cat.code, n: this.inCityCat(c.slug, cat.code).length })));
   }
   areaCatPages() {
-    return this.areaPages().flatMap(({ city, area }) => this.catsOf(this.inArea(city, area)).map(({ c, n }) => ({ city, area, cat: c.slug, code: c.code, n })));
+    return this.cityPages().filter((c) => c.tier === 1).flatMap((c) => this.areasOf(c.slug, this.inCity(c.slug)).flatMap(({ a }) =>
+      this.catsOf(this.inArea(c.slug, a.slug)).filter(({ c: cat }) => this.hasAreaCat(c.slug, a.slug, cat.code))
+        .map(({ c: cat, n }) => ({ city: c.slug, area: a.slug, cat: cat.slug, code: cat.code, n }))));
   }
   brandPages() {
-    return this.cityPages().flatMap((c) => this.brandsOf(this.inCity(c.slug)).map(({ b, n }) => ({ city: c.slug, brand: b.slug, n })));
+    return this.cityPages().flatMap((c) => {
+      const stocked = new Set(this.brandsOf(this.inCity(c.slug)).map(({ b }) => b.slug));
+      return this.d.brands.filter((b) => stocked.has(b.slug) || TOP_BRANDS.some((t) => t.slug === b.slug))
+        .map((b) => ({ city: c.slug, brand: b.slug, n: this.withBrand(c.slug, b.slug).length }));
+    });
+  }
+  ratePages() { return this.cityPages().flatMap((c) => MATERIALS.map((m) => ({ city: c.slug, seg: m.seg, key: m.key }))); }
+  wholesaleCatPages() {
+    return this.cityPages().flatMap((c) => this.d.categories.filter((cat) => this.wholesale(c.slug, cat.code).length > 0).map((cat) => ({ city: c.slug, cat: cat.slug, code: cat.code })));
+  }
+  stateWholesalePages() {
+    return [...new Set(this.d.cities.map((c) => slugOf(c.state)))].flatMap((state) =>
+      this.d.categories.filter((cat) => this.inState(state, cat.code).length > 0).map((cat) => ({ state, cat: cat.slug, code: cat.code })));
   }
 }
 

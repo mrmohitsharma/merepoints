@@ -111,3 +111,33 @@ describe('SEO library', () => {
     expect((await http().post('/v1/admin/seo/listings').set(auth(support.token)).send({})).status).toBe(403);
   });
 });
+
+describe('verified shops, wholesale and monthly rates', () => {
+  it('admin ticks verified and wholesale; a later edit that leaves them out keeps them', async () => {
+    const body = { name: 'Verified Cement Mart', citySlug: 'jaipur', addressLine: '1 Ring Road', categories: ['cement'], tradeTypes: ['wholesale'], verified: true, status: 'published' };
+    const l = (await http().post('/v1/admin/seo/listings').set(A()).send(body).expect(201)).body;
+    expect(l.verified_at).toBeTruthy();
+    const { tradeTypes, verified, ...rest } = body;
+    const kept = (await http().put(`/v1/admin/seo/listings/${l.id}`).set(A()).send(rest).expect(200)).body;
+    expect(kept).toMatchObject({ trade_types: ['wholesale'], verified_at: l.verified_at });
+    const off = (await http().put(`/v1/admin/seo/listings/${l.id}`).set(A()).send({ ...rest, verified: false }).expect(200)).body;
+    expect(off.verified_at).toBeNull();
+    const ex = (await http().get('/v1/public/seo/export').expect(200)).body;
+    expect(ex.listings.find((x: any) => x.slug === l.slug)).toMatchObject({ verified: false, trade: ['wholesale'] });
+    expect(ex.cities.find((c: any) => c.slug === 'jaipur').tier).toBe(2);
+  });
+
+  it('rates: a bad row saves nothing; the website gets only the newest date', async () => {
+    const head = 'city,material,brand,spec,unit,price_min,price_max,date,source\n';
+    const row = (d: string, min: number) => `Jaipur,cement,Test Cement,OPC 43,per bag,${min},${min + 20},${d},dealer call\n`;
+    const bad = (await http().post('/v1/admin/seo/rates/import').set(A()).send({ csv: head + row('2026-01-05', 380) + 'Jaipur,gold,X,Y,per bag,10,5,2026-02-31,\n', dryRun: false }).expect(201)).body;
+    expect(bad).toMatchObject({ saved: false, ok: 1, failed: 1 });
+    await http().post('/v1/admin/seo/rates/import').set(A()).send({ csv: head + row('2026-01-05', 380), dryRun: false }).expect(201);
+    await http().post('/v1/admin/seo/rates/import').set(A()).send({ csv: head + row('2026-02-05', 390), dryRun: false }).expect(201);
+    await http().post('/v1/admin/seo/rates/import').set(A()).send({ csv: head + row('2026-02-05', 395), dryRun: false }).expect(201);
+    const ex = (await http().get('/v1/public/seo/export').expect(200)).body;
+    expect(ex.rates).toHaveLength(1);
+    expect(ex.rates[0]).toMatchObject({ city: 'jaipur', material: 'cement', min: 395, max: 415, date: '2026-02-05' });
+    expect((await http().get('/v1/admin/seo/rates').set(A()).expect(200)).body).toHaveLength(2);
+  });
+});

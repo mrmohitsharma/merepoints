@@ -6,7 +6,7 @@ import { Star } from 'lucide-react';
 /**
  * Google content on shop pages. Google's terms don't allow storing Places data, so nothing from Google is
  * in our HTML: the rating is fetched live in the visitor's browser (with Google attribution) and the map is
- * Google's own embed. Both need NEXT_PUBLIC_GOOGLE_MAPS_KEY (a browser key restricted to merepoints.in,
+ * Google's own embed. Both need NEXT_PUBLIC_GOOGLE_MAPS_KEY (a browser key restricted to merepoints.com,
  * with Maps JavaScript API, Places API (New) and Maps Embed API enabled). Without a key they don't show.
  */
 const KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY ?? '';

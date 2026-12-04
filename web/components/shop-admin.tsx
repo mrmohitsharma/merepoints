@@ -157,7 +157,7 @@ export function PublicPageCard({ shopId, page, canEdit }: { shopId: number; page
     <Card title="Public shop page (SEO)">
       {page ? (
         <div className="space-y-1 text-sm">
-          <p><b>{page.status === 'published' ? 'Live' : page.status === 'draft' ? 'Draft' : 'Hidden'}</b> · merepoints.in/shop/{page.city_slug}/{page.slug}/</p>
+          <p><b>{page.status === 'published' ? 'Live' : page.status === 'draft' ? 'Draft' : 'Hidden'}</b> · merepoints.com/shop/{page.city_slug}/{page.slug}/</p>
           {page.claim && <p className="text-[#7A5000]">This shop registered from this page (“Claim this shop”). It is linked when you approve the shop.</p>}
           <a href={`/admin/seo/listing/?id=${page.id}`} className="font-semibold text-brand hover:underline">Edit page</a>
         </div>

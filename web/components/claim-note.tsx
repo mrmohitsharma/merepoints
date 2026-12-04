@@ -7,7 +7,7 @@ import { COMPANY } from '@/lib/company';
 function Inner() {
   const slug = useSearchParams().get('claim');
   if (!slug || !/^[a-z0-9-]{3,90}$/.test(slug)) return null;
-  const msg = encodeURIComponent(`I want to claim my shop page on Mere Points: https://merepoints.in (page code: ${slug})`);
+  const msg = encodeURIComponent(`I want to claim my shop page on Mere Points: https://merepoints.com (page code: ${slug})`);
   return (
     <div className="mt-6 rounded-2xl bg-haldi/20 p-5 ring-1 ring-haldi/50">
       <p className="font-bold text-soil">Claiming your shop page</p>

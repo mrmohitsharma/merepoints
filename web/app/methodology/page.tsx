@@ -1,0 +1,25 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { H, LegalPage } from '@/components/site';
+import { COMPANY } from '@/lib/company';
+
+export const metadata: Metadata = { title: 'Data methodology | Mere Points', description: 'Where shop listings and material rates on Mere Points come from, what the Verified badge means, and how to correct a mistake.', alternates: { canonical: 'https://merepoints.com/methodology/' } };
+
+export default function Methodology() {
+  return (
+    <LegalPage title="Data methodology">
+      <H n={1}>Shop listings</H>
+      <p>Listings are added by our team, imported from field sheets, or created from a shop&apos;s own Mere Points account. A listing can be wrong or out of date.</p>
+      <H n={2}>The Verified badge</H>
+      <p>A shop shows Verified only after our team has checked it. Listings without the badge have not been checked.</p>
+      <H n={3}>Material rates</H>
+      <p>Rates are indicative price ranges entered by our team about once a month, shown with the date and source. They are not offers. The dealer decides the final price.</p>
+      <H n={4}>Reviews</H>
+      <p>Only customers who earned points on a bill at a shop can review it.</p>
+      <H n={5}>Phone numbers</H>
+      <p>A shop&apos;s own number is shown when the shop is on Mere Points. For other shops, contact goes through Mere Points.</p>
+      <H n={6}>Corrections and removal</H>
+      <p>To correct or remove a listing, write to <a href={`mailto:${COMPANY.supportEmail}`}>{COMPANY.supportEmail}</a>, or <Link href="/get-started/">claim your shop</Link>.</p>
+    </LegalPage>
+  );
+}

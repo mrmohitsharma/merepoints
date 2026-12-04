@@ -106,6 +106,18 @@ export class SeoAdminController {
     return this.seo.importCsv(a.id, b.csv, b.dryRun);
   }
 
+  @AdminOnly() @Get('rates') rates() { return this.seo.listRates(); }
+
+  /** body: { csv: "<file text>", dryRun: true|false } */
+  @AdminOnly(...ops) @Post('rates/import')
+  importRates(@CurrentAdmin() a: AdminCtx, @Body() body: unknown) {
+    const b = parse(z.object({ csv: z.string().min(10).max(1_000_000), dryRun: z.boolean().default(true) }), body);
+    return this.seo.importRates(a.id, b.csv, b.dryRun);
+  }
+
+  @AdminOnly(...ops) @Delete('rates/:id')
+  deleteRate(@CurrentAdmin() a: AdminCtx, @Param('id') i: string) { return this.seo.deleteRate(a.id, id(i)); }
+
   @AdminOnly() @Get('reviews')
   reviews(@Query('hidden') hidden?: string, @Query('shopId') shopId?: string) { return this.seo.listReviews({ hidden, shopId: Number(shopId) || undefined }); }
 
@@ -124,6 +136,7 @@ export class SeoAdminController {
 const CityInput = z.object({
   name: z.string().trim().min(2).max(60), nameHi: z.string().trim().min(1).max(60), state: z.string().trim().min(2).max(60), stateHi: z.string().trim().min(1).max(60),
   intro: z.string().max(4000).nullable().optional(), introHi: z.string().max(4000).nullable().optional(), active: z.boolean().optional(), sort: z.number().int().optional(),
+  tier: z.number().int().min(1).max(2).optional(),
 });
 const AreaInput = z.object({
   citySlug: z.string().min(2), name: z.string().trim().min(2).max(80), nameHi: z.string().trim().min(1).max(80),

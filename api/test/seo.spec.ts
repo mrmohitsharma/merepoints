@@ -135,6 +135,11 @@ describe('verified shops, wholesale and monthly rates', () => {
     await http().post('/v1/admin/seo/rates/import').set(A()).send({ csv: head + row('2026-01-05', 380), dryRun: false }).expect(201);
     await http().post('/v1/admin/seo/rates/import').set(A()).send({ csv: head + row('2026-02-05', 390), dryRun: false }).expect(201);
     await http().post('/v1/admin/seo/rates/import').set(A()).send({ csv: head + row('2026-02-05', 395), dryRun: false }).expect(201);
+    // The module is off until Super Admin turns it on; nothing about rates reaches the website.
+    const off = (await http().get('/v1/public/seo/export').expect(200)).body;
+    expect(off).toMatchObject({ ratesEnabled: false, rates: [] });
+    await http().put('/v1/admin/settings').set(A()).send({ todaysRatesEnabled: 1 }).expect(200);
+    expect((await http().get('/v1/admin/settings').set(A()).expect(200)).body.todaysRates).toBe(true);
     const ex = (await http().get('/v1/public/seo/export').expect(200)).body;
     expect(ex.rates).toHaveLength(1);
     expect(ex.rates[0]).toMatchObject({ city: 'jaipur', material: 'cement', min: 395, max: 415, date: '2026-02-05' });

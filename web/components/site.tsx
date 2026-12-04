@@ -42,7 +42,7 @@ export function SiteHeader({ city, popup = true }: { city?: string; popup?: bool
           <Logo />
           <nav className="hidden items-center gap-4 whitespace-nowrap text-sm font-semibold text-soil/70 lg:flex xl:gap-6 xl:text-[15px]">
             {c && <Menu label="Find Shops" items={CORE_CATEGORIES.map((x) => ({ label: `${x.label} in ${cityLabel}`, href: `/${c}/${x.slug}/` }))} />}
-            {c && <Menu label="Today's Rates" items={MATERIALS.map((m) => ({ label: m.menu, href: `/${c}/${m.seg}/` }))} />}
+            {c && nav.rates && <Menu label="Today's Rates" items={MATERIALS.map((m) => ({ label: m.menu, href: `/${c}/${m.seg}/` }))} />}
             {c && <Menu label="Top Brands" items={[...TOP_BRANDS.map((b) => ({ label: b.name, href: `/${c}/${b.slug}-dealers/` })), { label: 'View All Brands', href: '/brands/' }]} />}
             <Link href="/#kaise" className="hover:text-forest">Kaise kaam karta hai</Link>
             <Link href="/#site-experts" className="hover:text-forest">Site Experts</Link>
@@ -75,7 +75,7 @@ export function SiteFooter({ city }: { city?: string }) {
   const year = new Date().getFullYear();
   return (
     <footer className="bg-forest-dark text-white/75">
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1.3fr_1fr_1fr]">
+      <div className={`mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-2 ${nav.rates ? 'lg:grid-cols-[1.3fr_1fr_1.3fr_1fr_1fr]' : 'lg:grid-cols-[1.3fr_1fr_1.3fr_1fr]'}`}>
         <div>
           <Logo light />
           <p className="mt-4 max-w-sm text-[15px] leading-relaxed">Local building-material dukaanon aur unke Site Experts ke liye loyalty app: carpenter, painter, contractor aur sab. Jis dukaan pe points mile, wahin inaam.</p>
@@ -130,9 +130,11 @@ export function SiteFooter({ city }: { city?: string }) {
         <Column title="Popular searches">
           {(nav.searches.length ? nav.searches : c ? CORE_CATEGORIES.map((x) => ({ href: `/${c}/${x.slug}/`, label: `${x.label} in ${cityLabel}` })) : []).map((x) => <FL key={x.href} href={x.href}>{x.label}</FL>)}
         </Column>
-        <Column title="Today's rate guides">
-          {c && MATERIALS.map((m) => <FL key={m.key} href={`/${c}/${m.seg}/`}>{m.menu} in {cityLabel}</FL>)}
-        </Column>
+        {nav.rates && (
+          <Column title="Today's rate guides">
+            {c && MATERIALS.map((m) => <FL key={m.key} href={`/${c}/${m.seg}/`}>{m.menu} in {cityLabel}</FL>)}
+          </Column>
+        )}
         <Column title="Company & supply">
           <FL href="/about/">About us</FL>
           <FL href="/get-started/">List your shop</FL>

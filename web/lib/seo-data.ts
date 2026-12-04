@@ -31,7 +31,7 @@ export interface SeoData {
   generatedAt: string; contactPhone: string;
   services: Record<string, { en: string; hi: string }>;
   cities: SeoCity[]; areas: SeoArea[]; categories: SeoCategory[]; brands: SeoBrand[];
-  texts: Record<string, PageText>; listings: SeoListing[]; rates?: SeoRate[];
+  texts: Record<string, PageText>; listings: SeoListing[]; rates?: SeoRate[]; ratesEnabled?: boolean;
 }
 
 const EMPTY: SeoData = { generatedAt: new Date(0).toISOString(), contactPhone: '', services: {}, cities: [], areas: [], categories: [], brands: [], texts: {}, listings: [] };
@@ -166,7 +166,9 @@ export class Library {
         .map((b) => ({ city: c.slug, brand: b.slug, n: this.withBrand(c.slug, b.slug).length }));
     });
   }
-  ratePages() { return this.cityPages().flatMap((c) => MATERIALS.map((m) => ({ city: c.slug, seg: m.seg, key: m.key }))); }
+  /** Super Admin switch (Settings): while off there are no rate pages, menus or links. */
+  get ratesOn() { return this.d.ratesEnabled === true; }
+  ratePages() { return !this.ratesOn ? [] : this.cityPages().flatMap((c) => MATERIALS.map((m) => ({ city: c.slug, seg: m.seg, key: m.key }))); }
   wholesaleCatPages() {
     return this.cityPages().flatMap((c) => this.d.categories.filter((cat) => this.wholesale(c.slug, cat.code).length > 0).map((cat) => ({ city: c.slug, cat: cat.slug, code: cat.code })));
   }

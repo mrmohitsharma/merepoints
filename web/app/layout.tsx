@@ -18,6 +18,7 @@ export const viewport = { themeColor: '#F4AA04' };
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const L = await lib();
   const nav = {
+    rates: L.ratesOn,
     cities: L.d.cities.map((c) => ({ slug: c.slug, name: c.name })),
     searches: L.cityCatPages().filter((x) => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 8)
       .map((x) => ({ href: urls.cityCat('en', x.city, x.cat), label: `${L.catBySlug(x.cat)!.label} in ${L.city(x.city)!.name}` })),

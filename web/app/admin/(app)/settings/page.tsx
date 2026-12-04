@@ -11,13 +11,13 @@ export default function Settings() {
   const [vals, setVals] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (s.data) setVals({ ...Object.fromEntries(s.data.editable.map((e: any) => [e.key, String(e.value)])), defaultPlan: s.data.defaultPlan, defaultPointValueRupees: String(s.data.pointValue?.rupees ?? 0.25), pointValueLocked: s.data.pointValue?.locked ? '1' : '0', inviteAndroidUrl: s.data.invite?.androidUrl ?? '', inviteIosUrl: s.data.invite?.iosUrl ?? '' });
+    if (s.data) setVals({ ...Object.fromEntries(s.data.editable.map((e: any) => [e.key, String(e.value)])), defaultPlan: s.data.defaultPlan, defaultPointValueRupees: String(s.data.pointValue?.rupees ?? 0.25), pointValueLocked: s.data.pointValue?.locked ? '1' : '0', todaysRatesEnabled: s.data.todaysRates ? '1' : '0', inviteAndroidUrl: s.data.invite?.androidUrl ?? '', inviteIosUrl: s.data.invite?.iosUrl ?? '' });
   }, [s.data]);
 
   async function save() {
     setBusy(true);
     try {
-      const body: Record<string, number | string> = { defaultPlan: vals.defaultPlan, defaultPointValueRupees: Number(vals.defaultPointValueRupees), pointValueLocked: vals.pointValueLocked === '1' ? 1 : 0, inviteAndroidUrl: vals.inviteAndroidUrl ?? '', inviteIosUrl: vals.inviteIosUrl ?? '' };
+      const body: Record<string, number | string> = { defaultPlan: vals.defaultPlan, defaultPointValueRupees: Number(vals.defaultPointValueRupees), pointValueLocked: vals.pointValueLocked === '1' ? 1 : 0, todaysRatesEnabled: vals.todaysRatesEnabled === '1' ? 1 : 0, inviteAndroidUrl: vals.inviteAndroidUrl ?? '', inviteIosUrl: vals.inviteIosUrl ?? '' };
       for (const e of s.data.editable) body[e.key] = Number(vals[e.key]);
       await adminApi.put('admin/settings', body);
       toast.ok('Settings saved');
@@ -55,6 +55,10 @@ export default function Settings() {
               <Field label="App download link: iPhone (App Store)" hint="Leave empty until the iPhone app is live">
                 <Input value={vals.inviteIosUrl ?? ''} onChange={(ev) => setVals({ ...vals, inviteIosUrl: ev.target.value })} placeholder="https://apps.apple.com/app/..." />
               </Field>
+              <label className="flex items-start gap-3 rounded-lg border border-line p-3">
+                <input type="checkbox" className="mt-1 h-4 w-4" checked={vals.todaysRatesEnabled === '1'} onChange={(ev) => setVals({ ...vals, todaysRatesEnabled: ev.target.checked ? '1' : '0' })} />
+                <span><span className="block font-medium">Show Today&apos;s Rates on the website</span><span className="block text-sm text-muted">Adds the Today&apos;s Rates menu, footer links and material price pages. Takes effect after you publish the website (Shop pages (SEO)). Upload prices there under Material rates.</span></span>
+              </label>
               <Button busy={busy} onClick={save}>Save settings</Button>
             </div>
           </Card>

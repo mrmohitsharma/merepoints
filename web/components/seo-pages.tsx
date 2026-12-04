@@ -99,7 +99,7 @@ export async function cityPage(lang: Lang, city: string) {
         sections={[
           { title: t.byCategory, items: L.catsOf(list).map(({ c: cat, n }) => ({ label: lang === 'hi' ? cat.labelHi : cat.label, href: urls.cityCat(lang, city, cat.slug), n })) },
           { title: t.popularBrands, items: L.brandsOf(list).slice(0, 30).map(({ b, n }) => ({ label: b.name, href: urls.brand(lang, city, b.slug), n })) },
-          ...(lang === 'en' ? [{ title: "Today's rates", items: MATERIALS.map((m) => ({ label: m.menu, href: urls.rate(city, m.seg) })) },
+          ...(lang === 'en' ? [...(L.ratesOn ? [{ title: "Today's rates", items: MATERIALS.map((m) => ({ label: m.menu, href: urls.rate(city, m.seg) })) }] : []),
             { title: 'Wholesale', items: [{ label: `Wholesale markets in ${name}`, href: urls.wholesale(city) }] }] : []),
         ]}
         faq={listFaq(L, lang, o, L.text(city))} />
@@ -150,7 +150,7 @@ export async function segMeta(lang: Lang, city: string, seg: string): Promise<Me
   if (b) return seoMeta({ lang, path: b.path, ...listHead(L, lang, { city, list: b.list, what: b.what, place: b.cityN, h1: b.h1, brand: b.b.name }), noindex: thin(b.list) });
   if (lang === 'en') {
     const m = MATERIALS.find((x) => x.seg === seg);
-    if (m && L.city(city)) return rateMeta(L, city, m.key);
+    if (m && L.ratesOn && L.city(city)) return rateMeta(L, city, m.key);
     const w = wholesaleInfo(L, city, seg);
     if (w) return wholesaleMeta(w);
   }
@@ -172,8 +172,8 @@ export async function segPage(lang: Lang, city: string, seg: string) {
             { title: t.popularAreas, items: areaPages.map(({ a }) => ({ label: t.catIn(cat.what, lang === 'hi' ? a.nameHi : a.name), href: urls.areaCat(lang, city, a.slug, seg) })) },
             { title: lang === 'hi' ? `${cat.cityN} में और श्रेणियाँ` : `Related categories in ${cat.cityN}`, items: L.catsOf(L.inCity(city)).filter(({ c }) => c.slug !== seg).map(({ c, n }) => ({ label: t.catIn(lang === 'hi' ? c.labelHi : c.label, cat.cityN), href: urls.cityCat(lang, city, c.slug), n })) },
             { title: lang === 'hi' ? `${cat.cityN} के मुख्य ब्रांड` : `Top brands in ${cat.cityN}`, items: L.brandsOf(cat.list).slice(0, 30).map(({ b, n }) => ({ label: t.brandDealers(b.name, cat.cityN), href: urls.brand(lang, city, b.slug), n })) },
-            ...(lang === 'en' ? [{ title: "Today's rates and wholesale", items: [
-              ...MATERIALS.filter((m) => m.cat === cat.cat.code).map((m) => ({ label: m.menu, href: urls.rate(city, m.seg) })),
+            ...(lang === 'en' ? [{ title: L.ratesOn ? "Today's rates and wholesale" : 'Wholesale', items: [
+              ...MATERIALS.filter((m) => L.ratesOn && m.cat === cat.cat.code).map((m) => ({ label: m.menu, href: urls.rate(city, m.seg) })),
               ...(L.wholesale(city, cat.cat.code).length ? [{ label: `Wholesale ${cat.what.toLowerCase()}`, href: urls.wholesaleCat(city, seg) }] : []),
               { label: 'Wholesale markets', href: urls.wholesale(city) }] }] : []),
           ]}
@@ -199,7 +199,7 @@ export async function segPage(lang: Lang, city: string, seg: string) {
   }
   if (lang === 'en') {
     const m = MATERIALS.find((x) => x.seg === seg);
-    if (m && L.city(city)) return ratePage(L, city, m.key);
+    if (m && L.ratesOn && L.city(city)) return ratePage(L, city, m.key);
     const w = wholesaleInfo(L, city, seg);
     if (w) return wholesalePage(L, w);
   }

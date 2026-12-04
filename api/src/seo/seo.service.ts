@@ -534,6 +534,8 @@ export class SeoService {
           WHERE as_of = (SELECT max(as_of) FROM material_rates x WHERE x.city_slug = r.city_slug AND x.material = r.material)
           ORDER BY brand, spec`),
     ]);
+    // Super Admin switch for the "Today's Rates" module on the website. Off until turned on.
+    const ratesOn = (await this.db.one(`SELECT value FROM platform_settings WHERE key = 'todays_rates_enabled'`))?.value === true;
     const areaById = new Map(areas.map((a: any) => [Number(a.id), a]));
     const brandById = new Map(brands.map((b: any) => [Number(b.id), b]));
     const revBy = new Map<number, any[]>();
@@ -547,7 +549,8 @@ export class SeoService {
       contactPhone: config.seller.phone,
       services: SEO_SERVICES,
       cities: cities.map((c: any) => ({ slug: c.slug, name: c.name, nameHi: c.name_hi, state: c.state, stateHi: c.state_hi, intro: c.intro, introHi: c.intro_hi, tier: c.tier })),
-      rates: rates.map((r: any) => ({ city: r.city_slug, material: r.material, brand: r.brand, spec: r.spec, unit: r.unit, min: r.min, max: r.max, date: r.date, source: r.source })),
+      ratesEnabled: ratesOn,
+      rates: (ratesOn ? rates : []).map((r: any) => ({ city: r.city_slug, material: r.material, brand: r.brand, spec: r.spec, unit: r.unit, min: r.min, max: r.max, date: r.date, source: r.source })),
       areas: areas.map((a: any) => ({ id: Number(a.id), city: a.city_slug, slug: a.slug, name: a.name, nameHi: a.name_hi })),
       categories: categories.map((c: any) => ({ code: c.code, slug: c.seo_slug, name: c.name, nameHi: c.name_hi ?? c.name, label: c.shops_label ?? c.name, labelHi: c.shops_label_hi ?? c.shops_label ?? c.name })),
       brands: brands.map((b: any) => ({ id: Number(b.id), slug: b.slug, name: b.name, categories: b.categories })),

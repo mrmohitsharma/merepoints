@@ -10,25 +10,25 @@ export async function llms(full: boolean) {
   const out = [
     '# Mere Points',
     '',
-    '> Directory of building-material and home-improvement shops in Indian cities (hardware, paint, plywood and laminates, cement, steel, plumbing, sanitary, glass), with indicative monthly material rates. Mere Points is also a loyalty app for these shops and the carpenters, painters and contractors who buy from them.',
+    `> Directory of building-material and home-improvement shops in Indian cities (hardware, paint, plywood and laminates, cement, steel, plumbing, sanitary, glass)${L.ratesOn ? ', with indicative monthly material rates' : ''}. Mere Points is also a loyalty app for these shops and the carpenters, painters and contractors who buy from them.`,
     '',
     '## How the data works',
     '- "Verified" means Mere Points staff checked the shop. Other listings are unverified.',
-    '- Prices are indicative ranges with a date and source, not offers. Confirm with the dealer.',
+    ...(L.ratesOn ? ['- Prices are indicative ranges with a date and source, not offers. Confirm with the dealer.'] : []),
     `- Method: ${SITE}/methodology/`,
     '',
     '## URL patterns',
     '- City: /{city}/',
     '- Category: /{city}/{category}-shops/',
     '- Brand dealers: /{city}/{brand}-dealers/',
-    `- Rates: ${MATERIALS.map((m) => `/{city}/${m.seg}/`).join(', ')}`,
+    ...(L.ratesOn ? [`- Rates: ${MATERIALS.map((m) => `/{city}/${m.seg}/`).join(', ')}`] : []),
     '- Wholesale: /{city}/wholesale-markets/, /{city}/wholesale-{category}-market/, /{state}/wholesale-{category}-dealers/',
     '- JSON: /api/public/v1/{city}/{category}-shops.json',
     '',
     '## City hubs',
     ...L.cityPages().map((c) => { const list = L.inCity(c.slug); return `- [${c.name}, ${c.state}](${SITE}${urls.city('en', c.slug)}): ${list.length} shops, ${verifiedCount(list)} verified`; }),
     '',
-    '## Rate guides',
+    ...(L.ratesOn ? ['## Rate guides'] : []),
     ...L.ratePages().filter((x) => L.ratesFresh(x.city, x.key)).map((x) => `- [${MATERIALS.find((m) => m.key === x.key)!.name} prices in ${L.city(x.city)!.name}](${SITE}${urls.rate(x.city, x.seg)}): updated ${L.ratesFor(x.city, x.key)[0].date}`),
     '',
     '## Category pages',
@@ -50,7 +50,7 @@ export async function llms(full: boolean) {
         ...(l.hours ? [`- Hours: ${clean(l.hours)}`] : []),
         ...(l.phone ? [`- Phone: +${l.phone}`] : []));
     }
-    out.push('', '## Rates');
+    if (L.ratesOn) out.push('', '## Rates');
     for (const r of L.d.rates ?? []) out.push(`- ${r.city} · ${r.material} · ${clean(r.brand)} ${clean(r.spec)}: INR ${r.min}-${r.max} ${clean(r.unit)} (as of ${r.date})`);
   }
   return md(out.join('\n') + '\n');

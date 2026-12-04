@@ -581,13 +581,14 @@ export class AdminService {
     return {
       editable: Object.entries(EDITABLE_SETTINGS).map(([key, m]) => ({ key, ...m, value: Number(map[key] ?? 0) })),
       defaultPlan: map.default_plan ?? 'basic',
+      todaysRates: map.todays_rates_enabled === true,
       milestoneBasis: map.milestone_basis ?? 'points',
       pointValue: { rupees: Number(map.default_point_value_rupees ?? 0.25), locked: map.point_value_locked === true },
       invite: { androidUrl: map.invite_android_url ?? '', iosUrl: map.invite_ios_url ?? '' },
     };
   }
 
-  async updateSettings(adminId: number, b: Record<string, number> & { defaultPlan?: string; inviteAndroidUrl?: string; inviteIosUrl?: string; defaultPointValueRupees?: number | string; pointValueLocked?: number | string }) {
+  async updateSettings(adminId: number, b: Record<string, number> & { defaultPlan?: string; inviteAndroidUrl?: string; inviteIosUrl?: string; defaultPointValueRupees?: number | string; pointValueLocked?: number | string; todaysRatesEnabled?: number | string }) {
     await this.db.tx(async (c) => {
       let pointValueTouched = false;
       for (const [key, raw] of Object.entries(b)) {
@@ -608,6 +609,11 @@ export class AdminService {
           const on = raw === 1 || raw === '1' || raw === 'true';
           await c.query(`INSERT INTO platform_settings (key, value) VALUES ('point_value_locked', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [JSON.stringify(on)]);
           pointValueTouched = true;
+          continue;
+        }
+        if (key === 'todaysRatesEnabled') {
+          const on = raw === 1 || raw === '1' || raw === 'true';
+          await c.query(`INSERT INTO platform_settings (key, value) VALUES ('todays_rates_enabled', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [JSON.stringify(on)]);
           continue;
         }
         if (key === 'inviteAndroidUrl' || key === 'inviteIosUrl') {

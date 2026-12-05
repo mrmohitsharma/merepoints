@@ -1,4 +1,4 @@
-# Static build served by nginx (for local docker-compose; on AWS the same files go to S3 + CloudFront).
+# Static build served by nginx.
 FROM node:22-alpine AS build
 WORKDIR /app
 ARG NEXT_PUBLIC_API_URL=/v1
@@ -10,6 +10,9 @@ ENV SEO_API_URL=$SEO_API_URL
 COPY package*.json ./
 RUN npm ci
 COPY . .
+# 1 = stop the build when the shop data cannot be loaded, instead of publishing a site without those pages.
+ARG SEO_REQUIRED=""
+ENV SEO_REQUIRED=$SEO_REQUIRED
 # Pass a new value to rebuild the pages from fresh shop data without reinstalling packages.
 ARG SEO_CACHE_BUST=""
 RUN npm run build

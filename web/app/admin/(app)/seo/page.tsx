@@ -12,7 +12,7 @@ export default function Seo() {
   return (
     <>
       <PageHeader title="Shop pages (SEO)" sub="Public pages for every shop, on Mere Points or not. Mark pages live, then Publish website to put changes online (5–10 minutes)."
-        actions={<a href="https://merepoints.com/explore/" target="_blank" rel="noopener" className="text-sm font-semibold text-brand hover:underline">Open shop directory ↗</a>} />
+        actions={<a href="https://merepoints.com/cities/" target="_blank" rel="noopener" className="text-sm font-semibold text-brand hover:underline">Open city directory ↗</a>} />
       <PublishBar />
       <div className="mb-5"><Tabs value={tab} onChange={setTab} items={[
         { value: 'listings', label: 'Shop pages' }, { value: 'import', label: 'Import CSV' }, { value: 'rates', label: 'Material rates' }, { value: 'areas', label: 'Areas & brands' },

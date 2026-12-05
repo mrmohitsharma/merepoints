@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { z } from 'zod';
-import { Db, Q } from '../db/db.service';
+import { Db } from '../db/db.service';
 import { E } from '../common/errors';
 import { config } from '../config';
 import { normalizeMobile } from '../common/util';

@@ -38,6 +38,8 @@ import { CustomerNotificationsController, ShopNotificationsController } from './
 import { DuesService } from './dues/dues.service';
 import { ReturnsService } from './returns/returns.service';
 import { SeoService } from './seo/seo.service';
+import { ProsService } from './pros/pros.service';
+import { ProAdminController, ProMeController, ProPublicController, ProShopController } from './pros/pros.controller';
 import { SeoAdminController, SeoPublicController, SeoReviewController } from './seo/seo.controller';
 import { CustomerDuesController, ShopDuesController } from './dues/dues.controller';
 
@@ -46,11 +48,11 @@ import { CustomerDuesController, ShopDuesController } from './dues/dues.controll
   controllers: [HealthController, AuthController, ShopRegisterController, ShopController, CustomerController, DiscoverController, InviteController, PlatformController,
     AdminAuthController, AdminController, ShopBillingController, BillingWebhookController, UploadsController,
     CustomerAdsController, ShopAdsController, AdminAdsController, ShopNotificationsController, CustomerNotificationsController, ShopDuesController, CustomerDuesController,
-    SeoPublicController, SeoReviewController, SeoAdminController],
+    SeoPublicController, SeoReviewController, SeoAdminController, ProPublicController, ProMeController, ProShopController, ProAdminController],
   providers: [
     Db, SmsService, AuthService, ShopService, PointsService, RedeemService, OffersService, ReportsService,
     CustomerService, MilestoneService, AdminService, AdminTransactionsService, AdminAuthService, BillingService, ExpiryService, SchedulerService,
-    ProductsService, UploadsService, AdsService, NotificationsService, PushService, DuesService, PerksService, ReturnsService, SeoService,
+    ProductsService, UploadsService, AdsService, NotificationsService, PushService, DuesService, PerksService, ReturnsService, SeoService, ProsService,
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_FILTER, useClass: AllErrorsFilter },
   ],

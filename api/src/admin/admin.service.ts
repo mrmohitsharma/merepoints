@@ -14,7 +14,7 @@ import { TIMING_KEYS, timingsFor, PointsTimings } from '../returns/settings';
 const A = (id: number) => ({ admin: id });
 
 /** Settings the admin team can edit, with their allowed shape. Anything else is read-only. */
-export const EDITABLE_SETTINGS: Record<string, { label: string; min: number; max: number }> = {
+const EDITABLE_SETTINGS: Record<string, { label: string; min: number; max: number }> = {
   trial_days: { label: 'Free trial (days)', min: 0, max: 365 },
   grace_days: { label: 'Grace after expiry (days)', min: 0, max: 60 },
   reverse_window_minutes: { label: 'Shop can reverse points within (minutes)', min: 0, max: 1440 },

@@ -1,13 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import type { ReactNode } from 'react';
-import { Download, MessageCircle } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Download, Menu as MenuIcon, MessageCircle, X } from 'lucide-react';
 import { COMPANY } from '@/lib/company';
 import { AppDownloadPopup } from '@/components/app-popup';
-import { track, safeApkDownload } from '@/lib/track';
+import { safeApkDownload, track } from '@/lib/track';
 import { useNavData } from '@/components/footer-data';
-import { CORE_CATEGORIES, MATERIALS, TOP_BRANDS } from '@/lib/seo-nav';
+import { MATERIALS } from '@/lib/seo-nav';
 
 export function Logo({ light = false }: { light?: boolean }) {
   return (
@@ -23,36 +23,88 @@ function Menu({ label, items }: { label: string; items: { label: string; href: s
   return (
     <div className="group relative">
       <button type="button" aria-haspopup="true" className="inline-flex h-16 items-center gap-1 font-semibold hover:text-forest">{label} <span aria-hidden className="text-xs">▾</span></button>
-      <ul className="invisible absolute left-0 top-full z-50 w-64 rounded-xl bg-white p-2 shadow-lg ring-1 ring-forest/10 group-focus-within:visible group-hover:visible">
+      <ul className="invisible absolute left-0 top-full z-50 w-max min-w-64 max-w-96 whitespace-normal rounded-xl bg-white p-2 shadow-lg ring-1 ring-forest/10 group-focus-within:visible group-hover:visible">
         {items.map((x) => <li key={x.href}><Link href={x.href} className="block rounded-lg px-3 py-2 hover:bg-forest-50 hover:text-forest">{x.label}</Link></li>)}
       </ul>
     </div>
   );
 }
 
-export function SiteHeader({ city, popup = true }: { city?: string; popup?: boolean }) {
+/** How many cities the menu and footer name; every city is still on its state page and on All Cities. */
+const TOP_CITIES = 8;
+
+type CityGroup = { title?: string; items: { label: string; href: string }[] };
+
+function CityList({ groups, onPick }: { groups: CityGroup[]; onPick?: () => void }) {
+  return (
+    <>
+      {groups.map((g, i) => (
+        <li key={i}>
+          {g.title && <p className="px-3 pb-1 pt-3 text-xs font-bold uppercase tracking-wide text-gold">{g.title}</p>}
+          <ul>{g.items.map((x) => <li key={x.href}><Link href={x.href} onClick={onPick} className="block rounded-lg px-3 py-1.5 hover:bg-forest-50 hover:text-forest">{x.label}</Link></li>)}</ul>
+        </li>
+      ))}
+    </>
+  );
+}
+
+export function SiteHeader({ city, menuCity, popup = true }: { city?: string; menuCity?: string; popup?: boolean }) {
   const nav = useNavData();
-  const c = city ?? nav.cities[0]?.slug;
+  const [open, setOpen] = useState(false);
+  const c = city ?? menuCity ?? nav.cities[0]?.slug;
   const cityLabel = nav.cities.find((x) => x.slug === c)?.name;
+  const cityGroups: CityGroup[] = !nav.cities.length ? [] : [
+    { items: [{ label: 'All states and cities', href: '/cities/' }] },
+    { title: 'States', items: nav.states.slice(0, 12).map((s) => ({ label: s.name, href: s.href })) },
+    { title: 'Top cities', items: nav.cities.slice(0, TOP_CITIES).map((x) => ({ label: x.name, href: `/${x.slug}/` })) },
+  ];
+  const hire = (c && nav.pros[c]?.length) ? nav.pros[c] : [{ label: 'List yourself as a Contractor', href: '/list-free/' }];
+  const menus = !c ? [] : [
+    { label: 'Find Shops', items: [{ label: `All shops and contractors in ${cityLabel}`, href: `/${c}/` }, ...(nav.shops[c] ?? [])] },
+    { label: 'Hire Contractors', items: hire },
+    ...(nav.rates ? [{ label: "Today's Rates", items: MATERIALS.map((m) => ({ label: m.menu, href: `/${c}/${m.seg}/` })) }] : []),
+    { label: 'Top Brands', items: [...(nav.brands[c] ?? []), { label: 'View All Brands', href: '/brands/' }] },
+  ];
+  const pick = city && cityLabel ? cityLabel : 'Cities';
   return (
     <>
       <AppDownloadPopup autoOpen={popup} />
       <header className="sticky top-0 z-40 border-b border-forest/10 bg-cream/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-5">
           <Logo />
-          <nav className="hidden items-center gap-4 whitespace-nowrap text-sm font-semibold text-soil/70 lg:flex xl:gap-6 xl:text-[15px]">
-            {c && <Menu label="Find Shops" items={CORE_CATEGORIES.map((x) => ({ label: `${x.label} in ${cityLabel}`, href: `/${c}/${x.slug}/` }))} />}
-            {c && nav.rates && <Menu label="Today's Rates" items={MATERIALS.map((m) => ({ label: m.menu, href: `/${c}/${m.seg}/` }))} />}
-            {c && <Menu label="Top Brands" items={[...TOP_BRANDS.map((b) => ({ label: b.name, href: `/${c}/${b.slug}-dealers/` })), { label: 'View All Brands', href: '/brands/' }]} />}
-            <Link href="/#kaise" className="hover:text-forest">Kaise kaam karta hai</Link>
-            <Link href="/#site-experts" className="hover:text-forest">Site Experts</Link>
-            <Link href="/#pricing" className="hover:text-forest">Pricing</Link>
+          <nav aria-label="Main" className="hidden items-center gap-5 whitespace-nowrap text-[15px] font-semibold text-soil/70 lg:flex xl:gap-7">
+            {cityGroups.length > 0 && (
+              <div className="group relative">
+                <button type="button" aria-haspopup="true" className="inline-flex h-16 items-center gap-1 font-semibold hover:text-forest">{pick} <span aria-hidden className="text-xs">▾</span></button>
+                <ul className="invisible absolute left-0 top-full z-50 max-h-[75vh] w-64 whitespace-normal overflow-y-auto rounded-xl bg-white p-2 shadow-lg ring-1 ring-forest/10 group-focus-within:visible group-hover:visible"><CityList groups={cityGroups} /></ul>
+              </div>
+            )}
+            {menus.map((m) => <Menu key={m.label} label={m.label} items={m.items} />)}
           </nav>
           <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
-            <Link href="/merchant/login/" className="hidden h-10 items-center rounded-lg px-3 text-[15px] font-bold text-forest hover:bg-forest-50 sm:inline-flex">Shop login</Link>
-            <Link href="/get-started/" onClick={() => track('register_shop')} className="inline-flex h-10 items-center rounded-lg bg-forest px-4 text-[15px] font-bold text-white hover:bg-forest-dark">Register karein</Link>
+            {cityGroups.length > 0 && (
+              <details className="relative text-sm font-semibold text-soil lg:hidden">
+                <summary className="flex h-10 cursor-pointer list-none items-center gap-1 rounded-lg px-2">{pick} <span aria-hidden className="text-xs">▾</span></summary>
+                <ul className="absolute right-0 top-full z-50 max-h-[70vh] w-52 whitespace-normal overflow-y-auto rounded-xl bg-white p-2 shadow-lg ring-1 ring-forest/10">
+                  <CityList groups={cityGroups} />
+                </ul>
+              </details>
+            )}
+            <Link href="/list-free/" className="hidden h-10 items-center rounded-lg bg-forest px-4 text-[15px] font-bold text-white hover:bg-forest-dark sm:inline-flex">List Free</Link>
+            <button type="button" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)} className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-forest ring-1 ring-forest/20 lg:hidden">{open ? <X size={20} /> : <MenuIcon size={20} />}</button>
           </div>
         </div>
+        {open && (
+          <nav aria-label="Menu" className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-forest/10 bg-cream px-4 py-3 lg:hidden">
+            {menus.map((m) => (
+              <details key={m.label} className="border-b border-forest/10">
+                <summary className="cursor-pointer list-none py-3 font-semibold text-soil">{m.label} <span aria-hidden className="text-xs">▾</span></summary>
+                <ul className="pb-2">{m.items.map((x) => <li key={x.href}><Link href={x.href} onClick={() => setOpen(false)} className="block py-2 pl-3 text-soil/80">{x.label}</Link></li>)}</ul>
+              </details>
+            ))}
+            <Link href="/list-free/" onClick={() => setOpen(false)} className="mt-3 flex h-11 items-center justify-center rounded-lg bg-forest font-bold text-white">List Free</Link>
+          </nav>
+        )}
       </header>
     </>
   );
@@ -68,9 +120,9 @@ function Column({ title, children }: { title: string; children: ReactNode }) {
 }
 const FL = ({ href, children }: { href: string; children: ReactNode }) => <li><Link href={href} className="hover:text-white">{children}</Link></li>;
 
-export function SiteFooter({ city }: { city?: string }) {
+export function SiteFooter({ city, menuCity }: { city?: string; menuCity?: string }) {
   const nav = useNavData();
-  const c = city ?? nav.cities[0]?.slug;
+  const c = city ?? menuCity ?? nav.cities[0]?.slug;
   const cityLabel = nav.cities.find((x) => x.slug === c)?.name;
   const year = new Date().getFullYear();
   return (
@@ -81,10 +133,14 @@ export function SiteFooter({ city }: { city?: string }) {
           <p className="mt-4 max-w-sm text-[15px] leading-relaxed">Local building-material dukaanon aur unke Site Experts ke liye loyalty app: carpenter, painter, contractor aur sab. Jis dukaan pe points mile, wahin inaam.</p>
           <p className="mt-3 text-sm font-semibold text-haldi">Made in India, for Bharat ki dukaanein.</p>
           <ul className="mt-5 space-y-2 text-[15px]">
+            <FL href="/#kaise">Kaise kaam karta hai</FL>
+            <FL href="/#site-experts">Site Experts</FL>
+            <FL href="/#pricing">Pricing</FL>
             <FL href="/#fayde">Dukaan ke liye</FL>
             <FL href="/#community">Community</FL>
             <FL href="/#sawaal">Sawaal</FL>
             <FL href="/merchant/login/">Shop login</FL>
+            <FL href="/expert/">Contractor sign-in</FL>
             <li>
               <a
                 href="https://play.google.com/store/apps/details?id=com.merepoints.app"
@@ -122,13 +178,15 @@ export function SiteFooter({ city }: { city?: string }) {
           </ul>
         </div>
         <Column title="Popular cities">
-          {nav.cities.map((x) => <FL key={x.slug} href={`/${x.slug}/`}>{x.name}</FL>)}
-          {c && <FL href={`/${c}/wholesale-markets/`}>Wholesale markets</FL>}
+          {nav.cities.slice(0, TOP_CITIES).map((x) => <FL key={x.slug} href={`/${x.slug}/`}>{x.name}</FL>)}
+          <FL href="/cities/">All states and cities</FL>
+          {nav.states.length > 0 && <li className="pt-2 text-sm font-semibold uppercase tracking-wide text-haldi">States</li>}
+          {nav.states.slice(0, 12).map((s) => <FL key={s.slug} href={s.href}>{s.name}</FL>)}
+          {c && nav.wholesale.includes(c) && <FL href={`/${c}/wholesale-markets/`}>Wholesale markets</FL>}
           <FL href="/brands/">All brands</FL>
-          <FL href="/explore/">Shop directory</FL>
         </Column>
         <Column title="Popular searches">
-          {(nav.searches.length ? nav.searches : c ? CORE_CATEGORIES.map((x) => ({ href: `/${c}/${x.slug}/`, label: `${x.label} in ${cityLabel}` })) : []).map((x) => <FL key={x.href} href={x.href}>{x.label}</FL>)}
+          {(nav.searches.length ? nav.searches : (c && nav.shops[c]) || []).map((x) => <FL key={x.href} href={x.href}>{x.label}</FL>)}
         </Column>
         {nav.rates && (
           <Column title="Today's rate guides">
@@ -138,6 +196,7 @@ export function SiteFooter({ city }: { city?: string }) {
         <Column title="Company & supply">
           <FL href="/about/">About us</FL>
           <FL href="/get-started/">List your shop</FL>
+          <FL href="/list-free/">List yourself as a Contractor</FL>
           <FL href="/methodology/">Data methodology</FL>
           <FL href="/contact/">Contact us</FL>
           <FL href="/privacy/">Privacy policy</FL>
@@ -170,7 +229,7 @@ export function SiteFooter({ city }: { city?: string }) {
 }
 
 /** Shared layout for Terms, Privacy, Refunds, Delete account, Contact. */
-export function LegalPage({ title, intro, toc, children }: { title: string; intro?: ReactNode; toc?: string[]; children: ReactNode }) {
+export function LegalPage({ title, intro, toc, updated, children }: { title: string; intro?: ReactNode; toc?: string[]; updated?: string; children: ReactNode }) {
   return (
     <div className="bg-cream">
       <SiteHeader />
@@ -185,7 +244,7 @@ export function LegalPage({ title, intro, toc, children }: { title: string; intr
         )}
         <article className={`legal max-w-3xl rounded-3xl bg-white p-6 ring-1 ring-forest/10 md:p-10 ${toc ? '' : 'lg:col-span-2 lg:mx-auto lg:w-full'}`}>
           <h1>{title}</h1>
-          <p className="!mt-1 text-sm text-muted">Last updated {COMPANY.updated}</p>
+          <p className="!mt-1 text-sm text-muted">Last updated {updated ?? COMPANY.updated}</p>
           {intro}
           {children}
         </article>

@@ -24,7 +24,6 @@ export type FeatureKey = (typeof FEATURES)[number]['key'];
 export const FEATURE_KEYS: string[] = FEATURES.map((f) => f.key);
 
 export type LimitKind = 'notifications' | 'products' | 'offers' | 'ads';
-export const LIMIT_KINDS: LimitKind[] = ['notifications', 'products', 'offers', 'ads'];
 const LIMIT_LABEL: Record<LimitKind, string> = { notifications: 'notifications this month', products: 'products', offers: 'running offers', ads: 'ads this month' };
 
 export interface Entitlements {
@@ -67,7 +66,7 @@ export async function loadEntitlements(q: Q, shopId: number): Promise<Entitlemen
   };
 }
 
-export const featureLocked = (feature: string, planName: string) =>
+const featureLocked = (feature: string, planName: string) =>
   new AppError(402, 'FEATURE_LOCKED', `This feature is not in your ${planName} package. Upgrade in Billing to use it.`, { feature });
 
 export async function requireFeature(q: Q, shopId: number, feature: string) {

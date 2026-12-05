@@ -1,13 +1,10 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import {
-  Armchair, BadgeCheck, BarChart3, BrickWall, Building2, Check, Download, DraftingCompass, Flame, Gift, Grid3x3, HandCoins, Hammer, HardHat,
-  Languages, Layers, Megaphone, MessageSquareText, PaintRoller, QrCode, ShieldCheck, Smartphone, Sparkles, Store, Trophy, Users, Wrench, Zap,
-} from 'lucide-react';
+  Armchair, BadgeCheck, BarChart3, BrickWall, Building2, Check, DraftingCompass, Flame, Gift, Grid3x3, HandCoins, Hammer, HardHat,
+  Languages, Layers, Megaphone, MessageSquareText, PaintRoller, QrCode, ShieldCheck, Smartphone, Sparkles, Store, Trophy, Users, Wrench, Zap } from 'lucide-react';
 import { SiteFooter, SiteHeader } from '@/components/site';
 import { HomeLd } from '@/components/page-ld';
-import { COMPANY } from '@/lib/company';
 import { Pricing } from '@/components/site-pricing';
 import { AudienceTabs, CountUp, PointsCalculator, Reveal } from '@/components/site-motion';
 import { CardIncome, CardRespect, CardShop, Rangoli } from '@/components/site-art';

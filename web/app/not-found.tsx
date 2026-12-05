@@ -13,7 +13,7 @@ export default function NotFound() {
         <p className="mt-3 text-[17px] text-soil/80">This page does not exist or has moved.</p>
         <p className="mt-6 flex flex-wrap justify-center gap-4 font-bold text-forest">
           <Link href="/" className="hover:underline">Home</Link>
-          <Link href="/explore/" className="hover:underline">Find shops</Link>
+          <Link href="/cities/" className="hover:underline">Find shops</Link>
           <Link href="/contact/" className="hover:underline">Contact us</Link>
         </p>
       </main>

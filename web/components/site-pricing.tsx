@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Check } from 'lucide-react';
-import { API_URL, getApiUrl } from '@/lib/api';
+import { getApiUrl } from '@/lib/api';
 import { inr } from '@/lib/format';
 
 type Plan = { code: string; name: string; priceRupees: number; yearlyPriceRupees: number | null; free: boolean; featureKeys: string[]; limits: { notifications: number | null; products: number | null; offers: number | null; ads: number | null } };

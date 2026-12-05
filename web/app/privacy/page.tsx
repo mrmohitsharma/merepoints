@@ -8,13 +8,13 @@ import { COMPANY as C } from '@/lib/company';
 export const metadata: Metadata = pageMeta('/privacy/', 'Privacy policy | Mere Points',
   'How Mere Points collects, uses, stores and protects the personal data of shop owners, staff, customers and website visitors, and your choices.');
 
-const TOC = ['Who we are', 'What this covers', 'Information we collect', 'How we use it', 'What shops see', 'Who we share it with', 'Payments', 'How long we keep it', 'Security', 'Your rights and choices', 'Children', 'Where data is processed', 'Changes', 'Contact and Grievance Officer'];
+const TOC = ['Who we are', 'What this covers', 'Information we collect', 'How we use it', 'What shops see', 'Public profiles and enquiries', 'Who we share it with', 'Payments', 'How long we keep it', 'Security', 'Your rights and choices', 'Children', 'Where data is processed', 'Changes', 'Contact and Grievance Officer'];
 
 export default function Privacy() {
   return (
     <>
     <PageLd path="/privacy/" name="Privacy policy" />
-    <LegalPage title="Privacy policy" toc={TOC} intro={<>
+    <LegalPage updated="4 December 2026" title="Privacy policy" toc={TOC} intro={<>
       <p>{C.brand} lets building-material shops reward their regular customers with points. This policy explains what information we handle to do that, why, who sees it, how long we keep it and the choices you have. It is written to be read, so it uses plain language.</p>
       <div className="short"><b>The short version.</b> We use your information only to run your points, your shop account and payouts. A shop sees your details only after you buy there. We do not sell your data, we do not share it with other shops, and we do not use it to train AI models.</div>
     </>}>
@@ -53,12 +53,21 @@ export default function Privacy() {
         <li>To keep the Service safe: prevent fraud and fake bills, enforce limits, investigate faults and fix bugs.</li>
         <li>To meet legal obligations, such as tax records and lawful requests from authorities.</li>
       </ul>
-      <p>We rely on your consent when you create an account, allow location or camera, or add a UPI ID, and on the legitimate uses the DPDP Act allows for things like security, fraud prevention and legal compliance. You can withdraw consent at any time (section 10); this stops future processing but does not undo what was already done lawfully.</p>
+      <p>We rely on your consent when you create an account, allow location or camera, or add a UPI ID, and on the legitimate uses the DPDP Act allows for things like security, fraud prevention and legal compliance. You can withdraw consent at any time (section 11); this stops future processing but does not undo what was already done lawfully.</p>
 
       <H n={5}>What shops see</H>
       <p>A Shop sees your name, mobile number, work type, city, level and UPI ID only after you buy there (when the Shop scans your QR or enters your number). It sees your points, bills, visits and payouts <b>at that shop only</b>. It does not see your points or activity at other shops. Shop owners decide which of their staff can see this.</p>
 
-      <H n={6}>Who we share it with</H>
+      <H n={6}>Public profiles and enquiries</H>
+      <p>Our website lists tradespeople (“Contractors”) such as painters, carpenters and plumbers.</p>
+      <ul>
+        <li><b>What a profile shows.</b> Name or team name, trade, city and localities, experience, a description of the work, jobs and prices, work photos, whether we have verified the person, and the shops that recommend them. A profile is created by our team or by the person, and is public once our team approves it. If you register with only your name, mobile number, city and work, we call you and add the other details.</li>
+        <li><b>Phone numbers.</b> A Contractor’s own mobile number is never shown on the website. Visitors contact Mere Points.</li>
+        <li><b>Enquiries.</b> If you send your name and number through a profile or our contact form, we use them to answer you and to connect you. For a Contractor on the Pro plan, we also show your name, number and message to that Pro. We delete enquiries after 12 months.</li>
+        <li><b>Shop recommendations.</b> A verified shop or our team may recommend a Contractor. “Buys here” is shown only when there is a real bill at that shop.</li>
+        <li><b>Correction and removal.</b> Use “Ask us to remove this profile” on the profile page, or email <a href={`mailto:${C.supportEmail}`}>{C.supportEmail}</a>. We confirm by phone and remove it. Deleting your account also removes your profile.</li>
+      </ul>
+      <H n={7}>Who we share it with</H>
       <p>We do not sell personal data. We share it only:</p>
       <ul>
         <li>with the Shops where you hold points, as described in section 5;</li>
@@ -68,20 +77,20 @@ export default function Privacy() {
         <li>if our business is merged or sold, with the new owner, who must keep protecting it as this policy says.</li>
       </ul>
 
-      <H n={7}>Payments</H>
+      <H n={8}>Payments</H>
       <p>Shop plan, package, SMS pack and banner payments are processed by Cashfree and Razorpay on their own secure checkouts. You enter card, UPI or bank details with the payment gateway, not with us, and we never receive or store them. The gateway tells us the order number, amount and whether the payment succeeded. Payouts of points between a Shop and a Customer happen directly between them; we record only the method and any reference the Shop enters.</p>
 
-      <H n={8}>How long we keep it</H>
+      <H n={9}>How long we keep it</H>
       <ul>
         <li><b>Account details</b>: while your account is active. When you delete it, we remove your name, photo, UPI ID and work type, and replace your mobile number in shop records with a deleted-user marker within 30 days.</li>
         <li><b>Points and billing records</b>: up to 8 years, because Shops and we must keep business and tax records under Indian law. After account deletion these stay without your name or mobile number.</li>
         <li><b>OTP records</b> are deleted after 24 hours; <b>request logs</b> after 90 days; <b>photos</b> when the Shop deletes the product or closes its account.</li>
       </ul>
 
-      <H n={9}>Security</H>
+      <H n={10}>Security</H>
       <p>Data is sent over HTTPS and stored on servers with restricted access. OTPs and passwords are stored only as one-way hashes. My QR codes change every minute and are signed so they cannot be forged. Every change to points is recorded in an audit log, and staff access is limited by role. No system is completely secure; if a breach affects your personal data, we will tell you and the Data Protection Board of India as the law requires.</p>
 
-      <H n={10}>Your rights and choices</H>
+      <H n={11}>Your rights and choices</H>
       <p>Under the DPDP Act and other laws that apply to you, you can:</p>
       <ul>
         <li>ask for a summary of the personal data we hold about you and how it is used;</li>
@@ -93,16 +102,16 @@ export default function Privacy() {
       </ul>
       <p>Email <a href={`mailto:${C.supportEmail}`}>{C.supportEmail}</a> and tell us the mobile number on your account. We may ask you to confirm it with an OTP, and we reply within 30 days.</p>
 
-      <H n={11}>Children</H>
+      <H n={12}>Children</H>
       <p>Accounts are for people aged 18 or older. We do not knowingly create accounts for children. If you believe a child has signed up, email us and we will delete the account.</p>
 
-      <H n={12}>Where data is processed</H>
+      <H n={13}>Where data is processed</H>
       <p>Our servers and files are hosted by Amazon Web Services in Mumbai, India. We transfer data outside India only as permitted by Indian law.</p>
 
-      <H n={13}>Changes to this policy</H>
+      <H n={14}>Changes to this policy</H>
       <p>We will update this page when our practices change and change the date at the top. If a change materially affects how we use your personal data, we will tell you by SMS or in the app before it takes effect, and ask for your consent again where the law requires.</p>
 
-      <H n={14}>Contact and Grievance Officer</H>
+      <H n={15}>Contact and Grievance Officer</H>
       <p>For questions, requests or complaints about privacy, contact our Grievance Officer:</p>
       <p>{C.grievanceOfficer}<br />{C.legalName}<br />{C.address}<br />Email: <a href={`mailto:${C.supportEmail}`}>{C.supportEmail}</a></p>
       <p>We acknowledge complaints within 24 hours and aim to resolve them within 15 days.</p>

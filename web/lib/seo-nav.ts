@@ -1,13 +1,4 @@
 /** Fixed menu choices for the header and footer. No server code here: the header runs in the browser too. */
-export const CORE_CATEGORIES = [
-  { slug: 'hardware-shops', label: 'Hardware' },
-  { slug: 'paint-shops', label: 'Paint' },
-  { slug: 'plywood-shops', label: 'Plywood & Laminates' },
-  { slug: 'cement-shops', label: 'Cement & Building Material' },
-  { slug: 'plumbing-shops', label: 'Plumbing & Sanitary' },
-  { slug: 'glass-shops', label: 'Glass' },
-];
-
 export type MaterialKey = 'cement' | 'plywood' | 'paint' | 'steel';
 export const MATERIALS: { key: MaterialKey; seg: string; name: string; menu: string; cat: string }[] = [
   { key: 'cement', seg: 'cement-price-today', name: 'Cement', menu: 'Cement Price Today', cat: 'cement' },

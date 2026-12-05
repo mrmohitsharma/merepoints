@@ -8,13 +8,13 @@ import { COMPANY as C } from '@/lib/company';
 export const metadata: Metadata = pageMeta('/terms/', 'Terms of service | Mere Points',
   'Terms for using the Mere Points app and website: accounts, loyalty points, shop responsibilities, payments, listings and how disputes are handled.');
 
-const TOC = ['Agreement', 'The Service', 'Accounts', 'Points: how they work', 'Rules for shops', 'Payouts and disputes', 'Rules for customers', 'Products, offers and ads', 'Plans, payments and refunds', 'Acceptable use', 'Availability', 'Our rights', 'Suspension and closing', 'Disclaimers', 'Limitation of liability', 'Indemnity', 'Law and disputes', 'Changes', 'Contact and grievances'];
+const TOC = ['Agreement', 'The Service', 'Accounts', 'Points: how they work', 'Rules for shops', 'Payouts and disputes', 'Rules for customers', 'Products, offers and ads', 'Contractor profiles on the website', 'Plans, payments and refunds', 'Acceptable use', 'Availability', 'Our rights', 'Suspension and closing', 'Disclaimers', 'Limitation of liability', 'Indemnity', 'Law and disputes', 'Changes', 'Contact and grievances'];
 
 export default function Terms() {
   return (
     <>
     <PageLd path="/terms/" name="Terms of service" />
-    <LegalPage title="Terms of service" toc={TOC}>
+    <LegalPage updated="4 December 2026" title="Terms of service" toc={TOC}>
       <H n={1}>Agreement</H>
       <p>These terms are an agreement between you and {C.legalName}, {C.address} (“we”, “us”), which operates {C.brand}. They apply when you use our website at {C.domain}, the {C.brand} app for Android and iOS, the shop dashboard, or any related service (together, the “Service”). By creating an account, registering a shop or using the Service, you accept these terms and our <Link href="/privacy/">Privacy policy</Link>. If you do not accept them, do not use the Service.</p>
       <p>You must be at least 18 and able to enter a binding contract. If you register a shop, you confirm you are allowed to accept these terms for that business, and “you” includes the business.</p>
@@ -71,7 +71,15 @@ export default function Terms() {
       <p>Shops list gifts and products, and run offers, through the Service. Shops are responsible for these listings, their stock and their accuracy. Product details are information only: the app does not take orders or payments for goods.</p>
       <p>The Home screen of the app may show banners from brands, from Shops and from {C.brand}. Banners requested by Shops are paid and reviewed by us before they run. We may decline, pause or remove any banner, for example if it is misleading, unlawful or about something other than the advertiser’s own business. Advertisers are responsible for what their banners say.</p>
 
-      <H n={9}>Plans, payments and refunds</H>
+      <H n={9}>Contractor profiles on the website</H>
+      <ul>
+        <li>Tradespeople may be listed on our website (“Contractors”). Give only true details and photos of your own work, and do not put phone numbers in them. We review a profile before it is public and may change, refuse or remove it.</li>
+        <li><b>Contact.</b> The website shows the {C.brand} number, not yours. We may pass enquiries to you.</li>
+        <li><b>Pro plan.</b> A Pro plan, given by us and free at launch, adds a “Pro” badge, more content, a higher place in lists marked “Promoted” and your list of enquiries. It never buys the “Verified” badge.</li>
+        <li><b>Verified and recommendations.</b> “Verified” means we checked a phone number, identity and city. Neither it nor a shop’s recommendation is a guarantee of anyone’s work. Any job, price or payment is between the customer and the Contractor.</li>
+        <li>If you use enquiries we share with you, contact the person only about the work they asked for.</li>
+      </ul>
+      <H n={10}>Plans, payments and refunds</H>
       <ul>
         <li><b>Free trial.</b> A new Shop gets a free trial from the day we approve it. The length is shown on our website and in the dashboard.</li>
         <li><b>Plans.</b> After the trial, a Shop pays a monthly plan, which sets things like the number of staff logins and the SMS included. Extra SMS can be bought in packs. Prices are in Indian rupees; GST is added where it applies and shown at checkout.</li>
@@ -81,7 +89,7 @@ export default function Terms() {
         <li><b>Refunds</b> are covered by our <Link href="/refunds/">Refund and cancellation policy</Link>.</li>
       </ul>
 
-      <H n={10}>Acceptable use</H>
+      <H n={11}>Acceptable use</H>
       <p>Do not use the Service to:</p>
       <ul>
         <li>create fake bills, points or redemptions, launder money, evade tax, or deceive Customers or Shops;</li>
@@ -93,31 +101,31 @@ export default function Terms() {
       </ul>
       <p>We may remove content, reverse entries made in breach of these terms, or suspend an account that breaks these rules, and we cooperate with lawful requests from authorities.</p>
 
-      <H n={11}>Availability</H>
+      <H n={12}>Availability</H>
       <p>We work to keep the Service running, but it depends on mobile networks, SMS operators, phones and other things outside our control. We do not promise that it will be uninterrupted or error-free. We may pause the Service for maintenance and will try to do so outside shop hours.</p>
 
-      <H n={12}>Our rights</H>
+      <H n={13}>Our rights</H>
       <p>The Service, its software, design and the {C.brand} name and logo belong to us or our licensors. These terms give you a limited, non-exclusive, non-transferable right to use the Service while your account is active. Shops keep the rights to their own names, logos and product photos and let us show them in the Service. If you send us feedback, we may use it without any obligation to you.</p>
 
-      <H n={13}>Suspension and closing an account</H>
+      <H n={14}>Suspension and closing an account</H>
       <p>You can stop using the Service and ask us to delete your account at any time (see <Link href="/delete-account/">how to delete your data</Link>). A Shop that closes its account should first pay out points its Customers hold. We may suspend or close an account if you break these terms, do not pay, put the Service or others at risk, or if the law requires it. Where it is reasonable we will warn you first and explain why. Sections 4, 6, 9 and 14 to 17 continue after an account is closed.</p>
 
-      <H n={14}>Disclaimers</H>
+      <H n={15}>Disclaimers</H>
       <p>The Service is provided “as is” and “as available”. To the extent the law allows, we disclaim all warranties not stated in these terms, including fitness for a particular purpose. Bill amounts, points, products, offers and banners are entered by Shops and advertisers; we do not check them. We are not a party to any sale between a Shop and a Customer.</p>
 
-      <H n={15}>Limitation of liability</H>
+      <H n={16}>Limitation of liability</H>
       <p>To the extent the law allows, we are not liable for indirect or consequential losses, such as loss of profits, business, goodwill or data, or for losses caused by networks, devices, SMS operators or payment providers. We are not liable for points a Shop issues or fails to honour. Our total liability to you for all claims relating to the Service is limited to the amount you paid us in the 12 months before the event that gave rise to the claim (for Customers, who pay nothing, ₹1,000). Nothing in these terms limits liability that cannot be limited by law.</p>
 
-      <H n={16}>Indemnity</H>
+      <H n={17}>Indemnity</H>
       <p>You will compensate us for reasonable losses and costs, including legal fees, arising from claims by others that your use of the Service, your listings, banners or messages, or the points you issued broke the law, these terms or someone else’s rights.</p>
 
-      <H n={17}>Law and disputes</H>
+      <H n={18}>Law and disputes</H>
       <p>These terms are governed by the laws of India. Before going to court, contact us and we will try in good faith to resolve the issue within 30 days. The courts at {C.jurisdiction} have exclusive jurisdiction, subject to any rights you have under consumer protection law to bring a claim where you live.</p>
 
-      <H n={18}>Changes to these terms</H>
+      <H n={19}>Changes to these terms</H>
       <p>We may update these terms. We will post the new version here with a new date and, for material changes, tell you by SMS or in the app at least 15 days before they apply. If you keep using the Service after that, the new terms apply; if you do not agree, stop using the Service and ask us to close your account.</p>
 
-      <H n={19}>Contact and grievances</H>
+      <H n={20}>Contact and grievances</H>
       <p>Questions about these terms: <a href={`mailto:${C.supportEmail}`}>{C.supportEmail}</a>.</p>
       <p>Under the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021 and the Consumer Protection (E-Commerce) Rules, 2020, complaints can be sent to our Grievance Officer: {C.grievanceOfficer}, {C.legalName}, {C.address}, <a href={`mailto:${C.supportEmail}`}>{C.supportEmail}</a>. We acknowledge complaints within 24 hours (48 hours for consumer complaints) and aim to resolve them within 15 days.</p>
     </LegalPage>

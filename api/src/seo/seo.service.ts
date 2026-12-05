@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { Db } from '../db/db.service';
 import { E } from '../common/errors';
@@ -7,7 +7,7 @@ import { config } from '../config';
 import { ShopService } from '../shop/shop.service';
 
 /** Services a shop can tick. Labels in English and Hindi go out with the website data. */
-export const SEO_SERVICES: Record<string, { en: string; hi: string }> = {
+const SEO_SERVICES: Record<string, { en: string; hi: string }> = {
   home_delivery: { en: 'Delivery to home or site', hi: 'घर / साइट पर डिलीवरी' },
   cutting: { en: 'Cutting & sizing', hi: 'कटिंग और साइज़िंग' },
   credit: { en: 'Credit for regular buyers', hi: 'नियमित ग्राहकों को उधार' },
@@ -19,14 +19,14 @@ export const SEO_SERVICES: Record<string, { en: string; hi: string }> = {
 };
 
 /** Materials with a monthly rate page. */
-export const RATE_MATERIALS = ['cement', 'plywood', 'paint', 'steel'] as const;
-export const TRADE_TYPES = ['retail', 'wholesale'] as const;
+const RATE_MATERIALS = ['cement', 'plywood', 'paint', 'steel'] as const;
+const TRADE_TYPES = ['retail', 'wholesale'] as const;
 
 export const slugify = (s: string) =>
   s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'shop';
 
 /** Google Place ID from a raw id or a Maps link that carries one (place_id: / query_place_id=). */
-export function placeIdFrom(s?: string | null): string | null {
+function placeIdFrom(s?: string | null): string | null {
   if (!s) return null;
   const t = s.trim();
   if (/^[A-Za-z0-9_-]{20,}$/.test(t)) return t;
@@ -61,13 +61,13 @@ export const ListingInput = z.object({
   googleMapsUrl: opt(z.string().max(1000)),
   sinceYear: z.number().int().min(1900).max(2100).nullable().optional(),
   tradeTypes: z.array(z.enum(TRADE_TYPES)).max(2).optional(),
+  mainCategory: opt(z.string().max(20)),
   verified: z.boolean().optional(), // left out = unchanged
 });
 export type ListingInput = z.infer<typeof ListingInput>;
 
 @Injectable()
 export class SeoService {
-  private readonly log = new Logger('seo');
   constructor(private db: Db, private shops: ShopService) {}
 
   // ---------------------------------------------------------------- reference data
@@ -81,11 +81,15 @@ export class SeoService {
     return { cities, areas, categories, brands, services: SEO_SERVICES };
   }
 
-  async saveCity(adminId: number, slug: string, b: { name: string; nameHi: string; state: string; stateHi: string; intro?: string | null; introHi?: string | null; active?: boolean; sort?: number; tier?: number }, create: boolean) {
+  async saveCity(adminId: number, slug: string, b: { name: string; nameHi: string; state: string; stateHi: string; intro?: string | null; introHi?: string | null; active?: boolean; sort?: number; nearby?: string[] }, create: boolean) {
     if (create && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) throw E.bad('BAD_SLUG', 'City link: small letters, numbers and dashes');
     // City pages live at merepoints.in/<city>/, next to the site's own pages.
-    if (create && ['admin', 'merchant', 'shop', 'hi', 'explore', 'contact', 'terms', 'privacy', 'refunds', 'get-started', 'delete-account', 'brand', 'brands', 'about', 'methodology', 'api', 'sitemap', 'robots'].includes(slug)) {
+    if (create && ['admin', 'merchant', 'shop', 'hi', 'explore', 'contact', 'terms', 'privacy', 'refunds', 'get-started', 'delete-account', 'brand', 'brands', 'about', 'methodology', 'api', 'sitemap', 'robots', 'expert', 'list-free', 'pro', 'cities'].includes(slug)) {
       throw E.bad('RESERVED', 'That link is used by the website; pick another');
+    }
+    // State pages live at merepoints.com/<state>/.
+    if (create && slug !== slugify(b.state) && (await this.db.many('SELECT DISTINCT state FROM seo_cities')).some((x: any) => slugify(x.state) === slug)) {
+      throw E.bad('RESERVED', 'That link is used by a state page; pick another');
     }
     const r = create
       ? await this.db.pool.query(
@@ -95,7 +99,7 @@ export class SeoService {
           `UPDATE seo_cities SET name = $2, name_hi = $3, state = $4, state_hi = $5, intro = $6, intro_hi = $7, active = COALESCE($8, active), sort = COALESCE($9, sort)
             WHERE slug = $1 RETURNING slug`, [slug, b.name, b.nameHi, b.state, b.stateHi, b.intro ?? null, b.introHi ?? null, b.active ?? null, b.sort ?? null]);
     if (!r.rowCount) throw create ? E.conflict('EXISTS', 'That city is already there') : E.notFound('City');
-    if (b.tier) await this.db.pool.query('UPDATE seo_cities SET tier = $2 WHERE slug = $1', [slug, b.tier]);
+    if (b.nearby) await this.db.pool.query('UPDATE seo_cities SET nearby = ARRAY(SELECT slug FROM seo_cities WHERE slug = ANY($2) AND slug <> $1) WHERE slug = $1', [slug, b.nearby]);
     await this.audit(adminId, create ? 'seo.city.create' : 'seo.city.update', slug, b);
     return { ok: true };
   }
@@ -133,6 +137,7 @@ export class SeoService {
   }
 
   async saveCategorySeo(adminId: number, code: string, b: { seoSlug: string; nameHi: string; shopsLabel: string; shopsLabelHi: string }) {
+    if (await this.db.one('SELECT 1 AS x FROM trades WHERE slug = $1', [b.seoSlug])) throw E.conflict('EXISTS', 'That link is used by a trade page');
     const r = await this.db.pool.query(
       `UPDATE categories SET seo_slug = $2, name_hi = $3, shops_label = $4, shops_label_hi = $5 WHERE code = $1 RETURNING code`,
       [code, b.seoSlug, b.nameHi, b.shopsLabel, b.shopsLabelHi]).catch((e) => { if (e?.code === '23505') throw E.conflict('EXISTS', 'Another category uses that link'); throw e; });
@@ -225,6 +230,13 @@ export class SeoService {
     ];
   }
 
+  /** The category the shop page lives under: the one picked, else the first listed. */
+  private async setMain(id: number, i: ListingInput) {
+    const main = i.mainCategory && i.categories.includes(i.mainCategory) ? i.mainCategory : null;
+    await this.db.pool.query(
+      `UPDATE seo_listings SET main_category = COALESCE($2, CASE WHEN main_category = ANY(categories) THEN main_category END, $3) WHERE id = $1`, [id, main, i.categories[0]]);
+  }
+
   async createListing(adminId: number | null, i: ListingInput, source = 'admin') {
     await this.checkRefs(i);
     const slug = await this.slugFor(i);
@@ -236,6 +248,7 @@ export class SeoService {
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,COALESCE($22::text[],'{}'),CASE WHEN $23::boolean THEN now() END,
                  $24,$25::listing_status,$26, CASE WHEN $25 = 'published' THEN now() END)
          RETURNING id, slug`, [...this.row(i), slug, status, source]);
+      await this.setMain(r.id, i);
       await this.audit(adminId, 'seo.listing.create', String(r.id), { slug, source });
       return this.getListing(r.id);
     } catch (e: any) {
@@ -263,6 +276,7 @@ export class SeoService {
       if (e?.code === '23505' && String(e?.constraint ?? '').includes('shop_id')) throw E.conflict('SHOP_HAS_PAGE', 'That Mere Points shop already has a public page');
       throw e;
     }
+    await this.setMain(id, i);
     await this.audit(adminId, 'seo.listing.update', String(id), { slug, status: i.status });
     return this.getListing(id);
   }
@@ -506,7 +520,7 @@ export class SeoService {
    */
   async exportForSite() {
     const [cities, areas, categories, brands, texts, listings, reviews, rates] = await Promise.all([
-      this.db.many('SELECT slug, name, name_hi, state, state_hi, intro, intro_hi, tier FROM seo_cities WHERE active ORDER BY sort, name'),
+      this.db.many('SELECT slug, name, name_hi, state, state_hi, intro, intro_hi, nearby FROM seo_cities WHERE active ORDER BY sort, name'),
       this.db.many('SELECT id, city_slug, slug, name, name_hi FROM seo_areas WHERE active ORDER BY name'),
       this.db.many('SELECT code, name, name_hi, seo_slug, shops_label, shops_label_hi FROM categories WHERE active AND seo_slug IS NOT NULL ORDER BY sort'),
       this.db.many('SELECT id, slug, name, categories FROM brands WHERE active ORDER BY sort, name'),
@@ -548,7 +562,7 @@ export class SeoService {
       generatedAt: new Date().toISOString(),
       contactPhone: config.seller.phone,
       services: SEO_SERVICES,
-      cities: cities.map((c: any) => ({ slug: c.slug, name: c.name, nameHi: c.name_hi, state: c.state, stateHi: c.state_hi, intro: c.intro, introHi: c.intro_hi, tier: c.tier })),
+      cities: cities.map((c: any) => ({ slug: c.slug, name: c.name, nameHi: c.name_hi, state: c.state, stateHi: c.state_hi, intro: c.intro, introHi: c.intro_hi, nearby: c.nearby })),
       ratesEnabled: ratesOn,
       rates: (ratesOn ? rates : []).map((r: any) => ({ city: r.city_slug, material: r.material, brand: r.brand, spec: r.spec, unit: r.unit, min: r.min, max: r.max, date: r.date, source: r.source })),
       areas: areas.map((a: any) => ({ id: Number(a.id), city: a.city_slug, slug: a.slug, name: a.name, nameHi: a.name_hi })),
@@ -564,7 +578,7 @@ export class SeoService {
           slug: l.slug, name: l.name, nameHi: l.name_hi, city: l.city_slug, area: area ? area.slug : null,
           address: l.address_line, landmark: l.landmark, pincode: l.pincode, lat: l.lat, lng: l.lng,
           phone: member ? l.phone : null,
-          categories: l.categories, brands: (l.brand_ids as number[]).map((id) => brandById.get(Number(id))?.slug).filter(Boolean),
+          categories: l.categories, mainCategory: l.categories.includes(l.main_category) ? l.main_category : l.categories[0], brands: (l.brand_ids as number[]).map((id) => brandById.get(Number(id))?.slug).filter(Boolean),
           services: l.services, hours: l.hours, verified: !!l.verified_at, trade: l.trade_types, bio: l.bio, bioHi: l.bio_hi, photos: l.photos,
           googlePlaceId: l.google_place_id, googleMapsUrl: l.google_maps_url, sinceYear: l.since_year,
           member: member ? { rewardPercentMin: pcts.length ? Math.min(...pcts) : null, rewardPercentMax: pcts.length ? Math.max(...pcts) : null, customers: l.members } : null,
@@ -577,33 +591,17 @@ export class SeoService {
   }
 
   // ---------------------------------------------------------------- publish
-  /** Rebuild and upload the website (GitHub Actions "Deploy to AWS", web only). Pages appear in about 5–10 minutes. */
+  /** Asks for the website to be rebuilt. The server's publish job (deploy/publish-web.sh) picks the request up. */
   async publish(adminId: number) {
-    const token = process.env.GITHUB_DEPLOY_TOKEN ?? '';
-    const repo = process.env.GITHUB_REPO ?? 'mrmohitsharma/merepoints';
-    const ref = process.env.GITHUB_DEPLOY_REF ?? 'main';
-    const last = await this.db.one(`SELECT created_at FROM seo_publishes WHERE ok AND created_at > now() - interval '3 minutes' ORDER BY id DESC LIMIT 1`);
-    if (last) throw E.conflict('TOO_SOON', 'The website is already being published. Wait a few minutes.');
-    let ok = false, message = '';
-    if (!token) {
-      message = 'Publishing is not set up: add GITHUB_DEPLOY_TOKEN (and GITHUB_REPO) to the API settings on the server.';
-    } else {
-      try {
-        const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/deploy-aws.yml/dispatches`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ref, inputs: { what: 'web' } }),
-        });
-        ok = res.status === 204;
-        message = ok ? 'Website build started. New pages are live in about 5–10 minutes.' : `GitHub said ${res.status}: ${(await res.text()).slice(0, 200)}`;
-      } catch (e: any) {
-        message = `Could not reach GitHub: ${e?.message ?? e}`;
-      }
-    }
-    await this.db.pool.query('INSERT INTO seo_publishes (admin_id, ok, message) VALUES ($1,$2,$3)', [adminId, ok, message]);
-    await this.audit(adminId, 'seo.publish', null, { ok });
-    if (!ok) throw E.bad('PUBLISH_FAILED', message);
-    return { ok, message };
+    // A request nobody finished within 30 minutes is closed, so a stopped job cannot block publishing for ever.
+    await this.db.pool.query(`UPDATE seo_publishes SET state = 'done', ok = false, message = 'The publish job on the server did not finish this request.'
+                               WHERE state <> 'done' AND COALESCE(started_at, created_at) < now() - interval '30 minutes'`);
+    const waiting = await this.db.one(`SELECT 1 AS x FROM seo_publishes WHERE state = 'requested'`);
+    if (waiting) throw E.conflict('TOO_SOON', 'A publish is already waiting. It starts within a minute.');
+    const message = 'Publish requested. New pages are live in about 5–10 minutes.';
+    await this.db.pool.query(`INSERT INTO seo_publishes (admin_id, ok, state, message) VALUES ($1, false, 'requested', $2)`, [adminId, message]);
+    await this.audit(adminId, 'seo.publish', null, {});
+    return { ok: true, message };
   }
 
   async publishes() {

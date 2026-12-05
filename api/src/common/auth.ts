@@ -2,7 +2,7 @@ import { CanActivate, createParamDecorator, ExecutionContext, Injectable, SetMet
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { Db } from '../db/db.service';
-import { AppError, E } from './errors';
+import { E } from './errors';
 import { billingStateSql, BillingState } from '../billing/state';
 import { requireFeature } from '../billing/entitlements';
 
@@ -21,17 +21,17 @@ export interface ShopCtx {
   billing: BillingState;
 }
 
-export const PUBLIC = 'public';
+const PUBLIC = 'public';
 export const Public = () => SetMetadata(PUBLIC, true);
 
 /** Marks a route as shop-scoped. Needs header X-Shop-Id and an active membership. */
-export const SHOP = 'shop';
+const SHOP = 'shop';
 /** feature: the shop's package must include this feature key (see billing/entitlements.ts). A lapsed plan falls back to the free package, it never locks the shop out. */
 export type ShopRequirement = { owner?: boolean; perm?: 'canAddPoints' | 'canRedeem' | 'canManual' | 'canReturn'; allowPending?: boolean; writes?: boolean; feature?: string };
 export const ShopRoute = (req: ShopRequirement = {}) => SetMetadata(SHOP, req);
 
 /** Super-admin routes. Needs an admin token (username + password login) with one of these roles. */
-export const ADMIN = 'admin';
+const ADMIN = 'admin';
 export const AdminOnly = (...roles: AdminRole[]) => SetMetadata(ADMIN, roles.length ? roles : ['owner', 'ops', 'support']);
 
 export const CurrentUser = createParamDecorator((_: unknown, ctx: ExecutionContext): AuthUser => ctx.switchToHttp().getRequest().user);

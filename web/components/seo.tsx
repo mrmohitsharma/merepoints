@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 import { BadgeCheck, Clock, Gift, MapPin, MessageCircle, Navigation, Phone, ShieldCheck, Star, Store, Truck } from 'lucide-react';
 import { SiteFooter, SiteHeader } from '@/components/site';
 import { GoogleMap, GoogleRating } from '@/components/seo-google';
+import { ProsAtShop } from '@/components/pros';
+import { LinkBlocks } from '@/components/link-blocks';
 import { ListFilters, type FilterGroup } from '@/components/list-filters';
 import { type Lang, type Library, type SeoListing, SITE, listingName, otherLang, slugOf, urls, verifiedCount } from '@/lib/seo-data';
 import { T, areaName, brandName, catLabel, catName, cityName, clip, pct, serviceName, shopSummary } from '@/lib/seo-content';
@@ -29,11 +31,11 @@ export function JsonLd({ data }: { data: unknown }) {
 // ---------------------------------------------------------------- page shell
 export type Crumb = { name: string; path: string };
 
-export function SeoShell({ lang, path, crumbs, city, englishOnly, children }: { lang: Lang; path: string; crumbs: Crumb[]; city?: string; englishOnly?: boolean; children: ReactNode }) {
+export function SeoShell({ lang, path, crumbs, city, menuCity, englishOnly, children }: { lang: Lang; path: string; crumbs: Crumb[]; city?: string; menuCity?: string; englishOnly?: boolean; children: ReactNode }) {
   const t = T[lang];
   return (
     <div lang={lang === 'hi' ? 'hi' : 'en'} className="min-h-screen bg-cream">
-      <SiteHeader city={city} popup={false} />
+      <SiteHeader city={city} menuCity={menuCity} popup={false} />
       <JsonLd data={{
         '@context': 'https://schema.org', '@type': 'BreadcrumbList',
         itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: `${SITE}${c.path}` })),
@@ -52,18 +54,19 @@ export function SeoShell({ lang, path, crumbs, city, englishOnly, children }: { 
         </div>
         {children}
       </main>
-      <SiteFooter city={city} />
+      <SiteFooter city={city} menuCity={menuCity} />
     </div>
   );
 }
 
 export const homeCrumbs = (lang: Lang): Crumb[] => [{ name: T[lang].home, path: lang === 'hi' ? '/hi/explore/' : '/' }, { name: T[lang].explore, path: urls.explore(lang) }];
-/** India › State › City. The state has no page of its own, so its crumb points to its block in the directory. */
+/** Home › State › City (Hindi pages have no state page). */
 export function cityCrumbs(L: Library, lang: Lang, city: string): Crumb[] {
   const c = L.city(city)!;
+  const state = lang === 'en' ? L.states().find((s) => s.hasPage && s.slug === slugOf(c.state)) : undefined;
   return [
-    { name: lang === 'hi' ? 'भारत' : 'India', path: urls.explore(lang) },
-    { name: lang === 'hi' ? c.stateHi : c.state, path: `${urls.explore(lang)}#${slugOf(c.state)}` },
+    { name: T[lang].home, path: lang === 'hi' ? '/hi/explore/' : '/' },
+    ...(state ? [{ name: state.name, path: urls.state(state.slug) }] : []),
     { name: lang === 'hi' ? c.nameHi : c.name, path: urls.city(lang, city) },
   ];
 }
@@ -73,8 +76,8 @@ const SCHEMA_TYPE: Record<string, string> = { lights: 'HomeGoodsStore', furnitur
 export function shopSchema(L: Library, l: SeoListing) {
   const city = L.city(l.city);
   return {
-    '@type': SCHEMA_TYPE[l.categories[0]] ?? 'LocalBusiness', '@id': `${SITE}${urls.shop('en', l.city, l.slug)}#shop`,
-    name: l.name, url: `${SITE}${urls.shop('en', l.city, l.slug)}`,
+    '@type': SCHEMA_TYPE[l.categories[0]] ?? 'LocalBusiness', '@id': `${SITE}${L.shopPath('en', l)}#shop`,
+    name: l.name, url: `${SITE}${L.shopPath('en', l)}`,
     image: l.photos.length ? l.photos : undefined,
     telephone: l.phone ? `+${l.phone}` : undefined,
     address: { '@type': 'PostalAddress', streetAddress: [l.address, l.landmark].filter(Boolean).join(', '), addressLocality: [areaName(L, 'en', l.city, l.area), city?.name].filter(Boolean).join(', '), addressRegion: city?.state, postalCode: l.pincode ?? undefined, addressCountry: 'IN' },
@@ -120,13 +123,14 @@ export function Faq({ lang, items }: { lang: Lang; items: { q: string; a: string
   );
 }
 
-export function JoinBox({ lang }: { lang: Lang }) {
+/** `compact` drops the explanation, which the city page already carries. */
+export function JoinBox({ lang, compact }: { lang: Lang; compact?: boolean }) {
   const t = T[lang];
   return (
     <aside className="mt-10 flex flex-col gap-3 rounded-2xl bg-forest p-6 text-white sm:flex-row sm:items-center sm:justify-between">
       <div className="flex gap-4">
         <Gift className="mt-1 shrink-0 text-haldi" size={28} />
-        <div><p className="text-lg font-bold">{t.joinTitle}</p><p className="mt-1 max-w-2xl text-white/80">{t.joinBody}</p></div>
+        <div><p className="text-lg font-bold">{t.joinTitle}</p>{!compact && <p className="mt-1 max-w-2xl text-white/80">{t.joinBody}</p>}</div>
       </div>
       <Link href="/#kaise" className="inline-flex h-11 shrink-0 items-center justify-center rounded-lg bg-haldi px-5 font-bold text-soil hover:bg-gold-light">{t.joinCta}</Link>
     </aside>
@@ -143,7 +147,7 @@ function Stars({ value }: { value: number }) {
 
 // ---------------------------------------------------------------- shop card (lists)
 export function VerifiedBadge({ lang }: { lang: Lang }) {
-  return <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-forest-50 px-2.5 py-1 text-xs font-bold text-forest"><ShieldCheck size={14} />{lang === 'hi' ? 'सत्यापित' : 'Verified'}</span>;
+  return <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-ok px-3 py-1 text-sm font-extrabold text-white shadow-sm ring-2 ring-ok/25"><ShieldCheck size={17} strokeWidth={2.5} />{lang === 'hi' ? 'सत्यापित' : 'Verified'}</span>;
 }
 const tradeName = (lang: Lang, t: string) => (t === 'wholesale' ? (lang === 'hi' ? 'थोक' : 'Wholesale') : lang === 'hi' ? 'खुदरा' : 'Retail');
 
@@ -156,10 +160,10 @@ export function ShopCard({ L, lang, l }: { L: Library; lang: Lang; l: SeoListing
   const wa = phone ? `https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(`Hello, I found ${l.name} on Mere Points.`)}` : '';
   return (
     <li data-area={l.area ?? ''} data-trade={(l.trade ?? []).join(' ')} data-service={l.services.join(' ')} data-brand={l.brands.join(' ')}
-      className="flex flex-col rounded-2xl bg-white p-5 ring-1 ring-forest/10 transition hover:ring-forest/30 [&[hidden]]:hidden">
+      className="flex flex-col rounded-2xl border-2 border-forest/55 bg-white p-5 transition hover:border-forest hover:shadow-md [&[hidden]]:hidden">
       <article className="flex h-full flex-col">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="text-lg font-bold leading-snug text-soil"><Link href={urls.shop(lang, l.city, l.slug)} className="hover:text-forest hover:underline">{listingName(lang, l)}</Link></h3>
+          <h3 className="text-lg font-bold leading-snug text-soil"><Link href={L.shopPath(lang, l)} className="hover:text-forest hover:underline">{listingName(lang, l)}</Link></h3>
           {l.verified && <VerifiedBadge lang={lang} />}
         </div>
         <p className="mt-1 flex gap-1 text-sm text-muted"><MapPin size={14} className="mt-0.5 shrink-0" /><span>{addr}</span></p>
@@ -167,6 +171,7 @@ export function ShopCard({ L, lang, l }: { L: Library; lang: Lang; l: SeoListing
         {l.member && <p className="mt-2"><span className="inline-flex items-center gap-1 rounded-full bg-haldi/20 px-2.5 py-1 text-xs font-bold text-gold"><BadgeCheck size={14} />{t.earnShort(pct(l.member))}</span></p>}
         {l.rating && <p className="mt-2 flex items-center gap-1.5 text-sm"><Stars value={l.rating.value} /><span className="font-semibold">{l.rating.value}</span><span className="text-muted">({l.rating.count})</span></p>}
         <p className="mt-2 text-[15px] text-soil/80">{l.categories.map((c) => catName(L, lang, c)).join(' · ')}</p>
+        {(lang === 'hi' ? l.bioHi || l.bio : l.bio) && <p className="mt-2 line-clamp-3 text-[15px] text-soil/80">{lang === 'hi' ? l.bioHi || l.bio : l.bio}</p>}
         {l.brands.length > 0 && <p className="mt-2 flex flex-wrap gap-1.5">{l.brands.slice(0, 5).map((b) => <span key={b} className="rounded bg-cream px-2 py-0.5 text-xs font-medium text-soil ring-1 ring-forest/10">{brandName(L, b)}</span>)}</p>}
         {(l.trade?.length || l.services.length > 0) ? <p className="mt-2 flex flex-wrap gap-1.5">
           {(l.trade ?? []).map((x) => <span key={x} className="rounded bg-haldi/20 px-2 py-0.5 text-xs font-bold text-soil">{tradeName(lang, x)}</span>)}
@@ -175,7 +180,7 @@ export function ShopCard({ L, lang, l }: { L: Library; lang: Lang; l: SeoListing
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
           {phone && <a href={`tel:${phone}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-forest px-3 text-sm font-bold text-white hover:bg-forest-dark"><Phone size={15} />{l.phone ? t.call : 'Mere Points'}</a>}
           {wa && <a href={wa} target="_blank" rel="noopener nofollow" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-3 text-sm font-bold text-forest ring-1 ring-forest/25 hover:bg-forest-50"><MessageCircle size={15} />WhatsApp</a>}
-          <Link href={urls.shop(lang, l.city, l.slug)} className="ml-auto text-sm font-bold text-forest hover:underline">{t.viewShop} →</Link>
+          <Link href={L.shopPath(lang, l)} className="ml-auto text-sm font-bold text-forest hover:underline">{t.viewShop} →</Link>
         </div>
       </article>
     </li>
@@ -226,7 +231,7 @@ export function ListBody({ L, lang, h1, answer, intro, list, sections, faq, path
       {intro.length > 0 && list.length > 0 && <div className="mt-8 max-w-3xl space-y-3 text-[17px] leading-relaxed text-soil/80">{intro.map((p) => <p key={p}>{p}</p>)}</div>}
       {sections.map((s) => <Chips key={s.title} title={s.title} items={s.items} />)}
       <Faq lang={lang} items={faq} />
-      <JoinBox lang={lang} />
+      <JoinBox lang={lang} compact />
     </>
   );
 }
@@ -236,7 +241,6 @@ export function ShopProfile({ L, lang, l, path }: { L: Library; lang: Lang; l: S
   const t = T[lang];
   const area = areaName(L, lang, l.city, l.area);
   const city = cityName(L, lang, l.city);
-  const cityRow = L.city(l.city);
   const name = listingName(lang, l);
   const bio = lang === 'hi' ? l.bioHi || l.bio : l.bio;
   const addr = [l.address, l.landmark, area, city, l.pincode].filter(Boolean).join(', ');
@@ -244,7 +248,12 @@ export function ShopProfile({ L, lang, l, path }: { L: Library; lang: Lang; l: S
     ? `https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}${l.googlePlaceId ? `&destination_place_id=${l.googlePlaceId}` : ''}`
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.name}, ${addr}`)}${l.googlePlaceId ? `&query_place_id=${l.googlePlaceId}` : ''}`;
   const phone = l.phone ? `+${l.phone}` : L.d.contactPhone;
-  const related = L.related(l);
+  const peers = L.siblingShops(l);
+  const mainCat = L.catBySlug(L.shopCatSlug(l));
+  const trades = lang === 'en' ? L.tradesForCats(l.categories).filter((x) => L.tradeIndexable(l.city, x.slug)) : [];
+  const what = mainCat ? (lang === 'hi' ? mainCat.labelHi : mainCat.label) : '';
+  // Only while there is no checked shop to link to do the nearby cards fill the gap.
+  const related = peers.length ? [] : L.related(l);
 
   return (
     <>
@@ -260,6 +269,7 @@ export function ShopProfile({ L, lang, l, path }: { L: Library; lang: Lang; l: S
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_360px]">
         <div>
+          <div className="rounded-2xl border-2 border-forest bg-white p-5">
           <p className="text-sm font-semibold uppercase tracking-wide text-gold">{l.categories.map((c) => catName(L, lang, c)).join(' · ')}</p>
           <h1 className="mt-1 text-3xl font-black tracking-tight text-soil md:text-4xl">{name}</h1>
           {l.verified && <p className="mt-2"><VerifiedBadge lang={lang} /></p>}
@@ -267,6 +277,8 @@ export function ShopProfile({ L, lang, l, path }: { L: Library; lang: Lang; l: S
           <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
             {l.rating && <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 ring-1 ring-forest/10"><Stars value={l.rating.value} /><b>{l.rating.value}</b><span className="text-muted">({l.rating.count}) · Mere Points</span></span>}
             {l.googlePlaceId && <GoogleRating placeId={l.googlePlaceId} label={t.ratingOnGoogle} />}
+          </div>
+
           </div>
 
           {l.photos.length > 0 && (
@@ -329,7 +341,7 @@ export function ShopProfile({ L, lang, l, path }: { L: Library; lang: Lang; l: S
         </div>
 
         <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-          <div className="rounded-2xl bg-white p-5 ring-1 ring-forest/10">
+          <div className="rounded-2xl border-2 border-forest bg-white p-5">
             <p className="flex gap-2 text-soil"><MapPin className="mt-0.5 shrink-0 text-forest" size={18} /><span><b className="block text-sm text-muted">{t.address}</b>{addr}</span></p>
             {l.hours && <p className="mt-3 flex gap-2 text-soil"><Clock className="mt-0.5 shrink-0 text-forest" size={18} /><span><b className="block text-sm text-muted">{t.hours}</b>{l.hours}</span></p>}
             <div className="mt-4 grid gap-2">
@@ -350,6 +362,16 @@ export function ShopProfile({ L, lang, l, path }: { L: Library; lang: Lang; l: S
         </aside>
       </div>
 
+      {lang === 'en' && <ProsAtShop L={L} l={l} />}
+
+      <LinkBlocks blocks={[
+        mainCat && peers.length ? { title: lang === 'hi' ? `${city} में और सत्यापित ${what}` : `Other verified ${what.toLowerCase()} in ${city}`, items: [
+          ...peers.map((x) => ({ label: listingName(lang, x), href: L.shopPath(lang, x), sub: areaName(L, lang, x.city, x.area) })),
+          { label: T[lang].catIn(what, city), href: urls.cityCat(lang, l.city, mainCat.slug) },
+        ] } : null,
+        trades.length ? { title: 'Contractors for this work', items: trades.map((x) => ({ label: `Verified ${x.name} in ${city}`, href: urls.trade(l.city, x.slug) })) } : null,
+      ]} />
+
       {related.length > 0 && (
         <section className="mt-12">
           <h2 className="text-xl font-bold text-soil">{t.nearby}</h2>
@@ -358,7 +380,6 @@ export function ShopProfile({ L, lang, l, path }: { L: Library; lang: Lang; l: S
       )}
       <Chips title={t.moreIn([area, city].filter(Boolean).join(', '))} items={[
         ...l.categories.filter((c) => L.catByCode(c)).flatMap((c) => [
-          ...(l.area && L.hasAreaCat(l.city, l.area, c) ? [{ label: T[lang].catIn(catLabel(L, lang, c), area), href: urls.areaCat(lang, l.city, l.area, L.catByCode(c)!.slug) }] : []),
           { label: T[lang].catIn(catLabel(L, lang, c), city), href: urls.cityCat(lang, l.city, L.catByCode(c)!.slug) },
         ]),
         { label: t.allShopsIn(city), href: urls.city(lang, l.city) },

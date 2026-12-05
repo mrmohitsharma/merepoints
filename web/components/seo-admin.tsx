@@ -1,8 +1,9 @@
 'use client';
 
+import { MIN_CONTENT_WORDS, slugOf, wordCount } from '@/lib/place-rules';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ExternalLink, ImagePlus, Rocket, Trash2, Upload, X } from 'lucide-react';
 import { Async, Badge, Button, Card, Empty, Field, Input, Modal, Note, PageHeader, Select, Table, Tabs, Textarea, Toggle, useAsync, useToast } from '@/components/ui';
 import { adminApi } from '@/lib/api';
@@ -11,14 +12,14 @@ import { uploadPhoto } from '@/lib/upload';
 import { ago, dateTime, mobile } from '@/lib/format';
 
 const SITE = 'https://merepoints.com';
-export const LISTING_STATUS = {
+const LISTING_STATUS = {
   draft: { label: 'Draft', tone: 'muted' as const },
   published: { label: 'Live', tone: 'ok' as const },
   hidden: { label: 'Hidden', tone: 'bad' as const },
 };
-export const shopUrl = (city: string, slug: string) => `${SITE}/shop/${city}/${slug}/`;
+const shopUrl = (city: string, category: string, slug: string) => `${SITE}/${city}/${category}/${slug}/`;
 
-export function useSeoMeta() {
+function useSeoMeta() {
   return useAsync(() => adminApi.get<any>('admin/seo/meta'));
 }
 
@@ -28,6 +29,8 @@ export function PublishBar() {
   const { can } = useAdmin();
   const s = useAsync(() => adminApi.get<any>('admin/seo/publishes'));
   const [busy, setBusy] = useState(false);
+  const running = !!s.data?.publishes?.[0] && s.data.publishes[0].state !== 'done';
+  useEffect(() => { if (!running) return; const t = setInterval(() => s.reload(true), 15000); return () => clearInterval(t); }, [running]); // eslint-disable-line react-hooks/exhaustive-deps
   async function publish() {
     setBusy(true);
     try {
@@ -41,7 +44,7 @@ export function PublishBar() {
       <div className="text-sm">
         <b>{s.data?.published ?? '…'}</b> live shop pages · <b>{s.data?.drafts ?? '…'}</b> drafts
         {s.data?.changed_since_publish ? <> · <span className="font-semibold text-[#7A5000]">{s.data.changed_since_publish} changed since last publish</span></> : null}
-        <span className="ml-2 text-muted">{last ? `Last publish ${ago(last.created_at)}${last.ok ? '' : ' (failed)'}` : 'Never published'}</span>
+        <span className="ml-2 text-muted">{!last ? 'Never published' : last.state === 'requested' ? 'Publish waiting to start' : last.state === 'building' ? 'Publishing now…' : `Last publish ${ago(last.created_at)}${last.ok ? '' : ' (failed)'}`}</span>
       </div>
       {can('owner', 'ops') && <Button busy={busy} onClick={publish}><Rocket size={16} /> Publish website</Button>}
     </div>
@@ -84,7 +87,7 @@ export function ListingsTab() {
 
 // ---------------------------------------------------------------- one listing
 const blank = { name: '', nameHi: '', slug: '', citySlug: 'jaipur', areaId: '', addressLine: '', landmark: '', pincode: '', lat: '', lng: '', phone: '', categories: [] as string[],
-  brandIds: [] as number[], services: [] as string[], tradeTypes: [] as string[], verified: false, hours: '', bio: '', bioHi: '', photos: [] as string[], googlePlaceId: '', googleMapsUrl: '', sinceYear: '', shopId: '', status: 'draft' };
+  brandIds: [] as number[], services: [] as string[], tradeTypes: [] as string[], verified: false, hours: '', bio: '', bioHi: '', photos: [] as string[], googlePlaceId: '', googleMapsUrl: '', sinceYear: '', shopId: '', status: 'draft', mainCategory: '' };
 
 function fromRow(l: any) {
   return {
@@ -92,7 +95,7 @@ function fromRow(l: any) {
     landmark: l.landmark ?? '', pincode: l.pincode ?? '', lat: l.lat != null ? String(l.lat) : '', lng: l.lng != null ? String(l.lng) : '', phone: l.phone ? String(l.phone).replace(/^91/, '') : '',
     tradeTypes: l.trade_types ?? [], verified: !!l.verified_at, categories: l.categories ?? [], brandIds: (l.brand_ids ?? []).map(Number), services: l.services ?? [], hours: l.hours ?? '', bio: l.bio ?? '', bioHi: l.bio_hi ?? '',
     photos: l.photos ?? [], googlePlaceId: l.google_place_id ?? '', googleMapsUrl: l.google_maps_url ?? '', sinceYear: l.since_year ? String(l.since_year) : '',
-    shopId: l.shop_id ? String(l.shop_id) : '', status: l.status,
+    shopId: l.shop_id ? String(l.shop_id) : '', status: l.status, mainCategory: l.main_category ?? '',
   };
 }
 
@@ -102,7 +105,7 @@ function toBody(f: typeof blank) {
     name: f.name, nameHi: f.nameHi || null, slug: f.slug || null, citySlug: f.citySlug, areaId: n(f.areaId), addressLine: f.addressLine, landmark: f.landmark || null,
     pincode: f.pincode || null, lat: n(f.lat), lng: n(f.lng), phone: f.phone || null, categories: f.categories, brandIds: f.brandIds, services: f.services,
     hours: f.hours || null, bio: f.bio || null, bioHi: f.bioHi || null, photos: f.photos, googlePlaceId: f.googlePlaceId || null, googleMapsUrl: f.googleMapsUrl || null,
-    sinceYear: n(f.sinceYear), shopId: n(f.shopId), tradeTypes: f.tradeTypes, verified: f.verified,
+    sinceYear: n(f.sinceYear), shopId: n(f.shopId), tradeTypes: f.tradeTypes, verified: f.verified, mainCategory: f.categories.includes(f.mainCategory) ? f.mainCategory : f.categories[0] ?? null,
   };
 }
 
@@ -155,7 +158,7 @@ export function ListingEditor({ id }: { id: string }) {
     <>
       <PageHeader title={isNew ? 'New shop page' : f.name}
         sub={row ? <span className="flex flex-wrap items-center gap-2"><Badge tone={LISTING_STATUS[row.status as keyof typeof LISTING_STATUS].tone}>{LISTING_STATUS[row.status as keyof typeof LISTING_STATUS].label}</Badge>
-          <a href={shopUrl(row.city_slug, row.slug)} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-brand hover:underline">{shopUrl(row.city_slug, row.slug).replace('https://', '')}<ExternalLink size={13} /></a>
+          <a href={shopUrl(row.city_slug, (m.categories.find((c: any) => c.code === (row.main_category ?? row.categories?.[0]))?.seo_slug ?? 'shops'), row.slug)} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-brand hover:underline">{shopUrl(row.city_slug, (m.categories.find((c: any) => c.code === (row.main_category ?? row.categories?.[0]))?.seo_slug ?? 'shops'), row.slug).replace('https://', '')}<ExternalLink size={13} /></a>
           {row.shop_id && <Link href={`/admin/shop/?id=${row.shop_id}`} className="text-brand hover:underline">Mere Points shop: {row.shop_name}</Link>}</span> : 'Fill in what you know; it can be completed later. Only “Live” pages go on the website.'}
         actions={edit && <div className="flex flex-wrap gap-2">
           {!isNew && can('owner') && <Button variant="ghost" onClick={remove}><Trash2 size={16} /></Button>}
@@ -197,6 +200,7 @@ export function ListingEditor({ id }: { id: string }) {
                 className={`rounded-full px-3 py-1 text-sm ring-1 ${f.categories.includes(c.code) ? 'bg-brand text-white ring-brand' : 'bg-white ring-line hover:bg-page'}`}>{c.name}</button>
             ))}
           </div>
+          {f.categories.length > 1 && <div className="mt-3 max-w-sm"><Field label="Main category" hint="The shop page link sits under it. Changing it changes the link."><Select value={f.categories.includes(f.mainCategory) ? f.mainCategory : f.categories[0]} onChange={(e) => set({ mainCategory: e.target.value })}>{m.categories.filter((c: any) => f.categories.includes(c.code)).map((c: any) => <option key={c.code} value={c.code}>{c.name}</option>)}</Select></Field></div>}
           <p className="mb-2 mt-5 text-sm font-medium">Brands in stock</p>
           <div className="flex max-h-56 flex-wrap gap-2 overflow-y-auto">
             {brands.map((b: any) => (
@@ -400,7 +404,7 @@ export function AreasBrandsTab() {
       {(m) => (
         <div className="grid gap-5 lg:grid-cols-2">
           <Card title="Areas" action={<div className="flex gap-2"><Select value={city} onChange={(e) => setCity(e.target.value)}>{m.cities.map((c: any) => <option key={c.slug} value={c.slug}>{c.name}</option>)}</Select>{can('owner', 'ops') && <Button size="sm" onClick={() => setArea({ name: '', name_hi: '' })}>+ Area</Button>}</div>}>
-            <Note>Area pages (e.g. “Plywood shops in Malviya Nagar”) are made only in Tier-1 metro cities, for areas with 8 or more verified shops. Elsewhere areas are filters on the city pages.</Note>
+            <Note>Areas are filters on the city and category pages, and the localities a contractor serves.</Note>
             <div className="mt-3 max-h-[520px] divide-y divide-line overflow-y-auto text-sm">
               {m.areas.filter((a: any) => a.city_slug === city).map((a: any) => (
                 <button key={a.id} type="button" onClick={() => can('owner', 'ops') && setArea(a)} className="flex w-full items-center justify-between py-2 text-left hover:bg-page">
@@ -447,6 +451,39 @@ export function AreasBrandsTab() {
 }
 
 // ---------------------------------------------------------------- cities, categories, page texts
+/** The long English text of a city or state page, with a live word count. */
+function LongText({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const n = wordCount(value);
+  return (
+    <Field label="Page content (English), about 800 words" hint="First 120 words show; the rest opens with Read more. Leave a blank line between paragraphs. Start a line with ## for a sub-heading.">
+      <Textarea rows={12} value={value} onChange={(e) => onChange(e.target.value)} />
+      <p className={`mt-1 text-sm font-semibold ${n >= MIN_CONTENT_WORDS ? 'text-ok' : 'text-bad'}`}>{n} / {MIN_CONTENT_WORDS} words{n >= MIN_CONTENT_WORDS ? '' : ': Google will not index the page yet'}</p>
+    </Field>
+  );
+}
+
+function StatesCard({ cities }: { cities: any[] }) {
+  const toast = useToast();
+  const [open, setOpen] = useState<any>(null);
+  const states = [...new Set<string>(cities.map((c) => c.state))].sort();
+  async function load(name: string) {
+    const key = slugOf(name);
+    if (cities.some((c) => c.slug === key)) return toast.error(new Error(`"${name}" has no separate state page: a city already uses that link.`));
+    try { const t = await adminApi.get<any>('admin/seo/page-texts', { key }); setOpen({ key, name, intro: t.intro ?? '', introHi: t.intro_hi, faq: t.faq ?? [] }); } catch (e) { toast.error(e); }
+  }
+  async function save() {
+    try { await adminApi.put('admin/seo/page-texts', { key: open.key, intro: open.intro || null, introHi: open.introHi ?? null, faq: open.faq }); toast.ok('Saved'); setOpen(null); } catch (e) { toast.error(e); }
+  }
+  return (
+    <Card title="State pages">
+      {states.map((s) => <button key={s} type="button" onClick={() => load(s)} className="flex w-full justify-between border-b border-line py-2 text-left text-sm hover:bg-page"><b>{s}</b><span className="text-muted">/{slugOf(s)}/</span></button>)}
+      <Modal wide open={!!open} onClose={() => setOpen(null)} title={`State: ${open?.name ?? ''}`} footer={<Button onClick={save}>Save</Button>}>
+        {open && <LongText value={open.intro} onChange={(intro) => setOpen({ ...open, intro })} />}
+      </Modal>
+    </Card>
+  );
+}
+
 export function TextsTab() {
   const toast = useToast();
   const meta = useSeoMeta();
@@ -454,14 +491,16 @@ export function TextsTab() {
   const [cat, setCat] = useState<any>(null);
   const [key, setKey] = useState('jaipur/plywood-shops');
   const [txt, setTxt] = useState<any>(null);
-  async function loadText() {
-    try { const t = await adminApi.get<any>('admin/seo/page-texts', { key: key.replace(/^\/|\/$/g, '') }); setTxt({ intro: t.intro ?? '', introHi: t.intro_hi ?? '', faq: t.faq ?? [] }); } catch (e) { toast.error(e); }
+  const pros = useAsync(() => adminApi.get<any>('admin/pros/options'));
+  const [pickCity, setPickCity] = useState('jaipur');
+  async function loadText(k = key) {
+    try { const t = await adminApi.get<any>('admin/seo/page-texts', { key: k.replace(/^\/|\/$/g, '') }); setTxt({ intro: t.intro ?? '', introHi: t.intro_hi ?? '', faq: t.faq ?? [] }); } catch (e) { toast.error(e); }
   }
   async function saveText() {
     try { await adminApi.put('admin/seo/page-texts', { key: key.replace(/^\/|\/$/g, ''), intro: txt.intro || null, introHi: txt.introHi || null, faq: txt.faq.filter((x: any) => x.q && x.a) }); toast.ok('Saved'); } catch (e) { toast.error(e); }
   }
   async function saveCity() {
-    try { await adminApi.put(`admin/seo/cities/${city.slug}`, { name: city.name, nameHi: city.name_hi, state: city.state, stateHi: city.state_hi, intro: city.intro || null, introHi: city.intro_hi || null, active: city.active, tier: city.tier }); toast.ok('Saved'); setCity(null); meta.reload(true); } catch (e) { toast.error(e); }
+    try { await adminApi.put(`admin/seo/cities/${city.slug}`, { name: city.name, nameHi: city.name_hi, state: city.state, stateHi: city.state_hi, intro: city.intro || null, introHi: city.intro_hi || null, active: city.active, nearby: city.nearby ?? [] }); toast.ok('Saved'); setCity(null); meta.reload(true); } catch (e) { toast.error(e); }
   }
   async function saveCat() {
     try { await adminApi.put(`admin/seo/categories/${cat.code}`, { seoSlug: cat.seo_slug, nameHi: cat.name_hi, shopsLabel: cat.shops_label, shopsLabelHi: cat.shops_label_hi }); toast.ok('Saved'); setCat(null); meta.reload(true); } catch (e) { toast.error(e); }
@@ -472,7 +511,15 @@ export function TextsTab() {
         <div className="grid gap-5 lg:grid-cols-2">
           <Card title="Page intro & FAQ" className="lg:col-span-2">
             <Note>Your own words at the top of a page, before the text made from the shop data. Page key = the page link without the language, e.g. <b>jaipur</b>, <b>jaipur/plywood-shops</b>, <b>jaipur/malviya-nagar/plywood-shops</b>, <b>jaipur/century-ply-dealers</b>.</Note>
-            <div className="mt-3 flex gap-2"><Input value={key} onChange={(e) => setKey(e.target.value)} /><Button variant="secondary" onClick={loadText}>Open</Button></div>
+            <div className="mt-3 flex gap-2"><Input value={key} onChange={(e) => { setKey(e.target.value); setTxt(null); }} /><Button variant="secondary" onClick={() => loadText()}>Open</Button></div>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <Field label="Or pick a city"><Select value={pickCity} onChange={(e) => setPickCity(e.target.value)}>{m.cities.map((c: any) => <option key={c.slug} value={c.slug}>{c.name}</option>)}</Select></Field>
+              <Field label="and a page to write a short introduction for"><Select value="" onChange={(e) => { if (!e.target.value) return; const k = `${pickCity}/${e.target.value}`; setKey(k); setTxt(null); loadText(k); }}>
+                <option value="">Choose a page</option>
+                <optgroup label="Contractors">{(pros.data?.trades ?? []).map((t: any) => <option key={t.slug} value={t.slug}>{t.name}</option>)}</optgroup>
+                <optgroup label="Shop types">{m.categories.filter((c: any) => c.seo_slug).map((c: any) => <option key={c.code} value={c.seo_slug}>{c.shops_label}</option>)}</optgroup>
+              </Select></Field>
+            </div>
             {txt && <div className="mt-4 space-y-3">
               <div className="grid gap-3 lg:grid-cols-2">
                 <Field label="Intro (English)"><Textarea rows={5} value={txt.intro} onChange={(e) => setTxt({ ...txt, intro: e.target.value })} /></Field>
@@ -497,6 +544,7 @@ export function TextsTab() {
               </button>
             ))}
           </Card>
+          <StatesCard cities={m.cities} />
           <Card title="Category pages">
             {m.categories.map((c: any) => (
               <button key={c.code} type="button" onClick={() => setCat(c)} className="flex w-full justify-between border-b border-line py-2 text-left text-sm hover:bg-page">
@@ -504,7 +552,7 @@ export function TextsTab() {
               </button>
             ))}
           </Card>
-          <Modal open={!!city} onClose={() => setCity(null)} title={`City: ${city?.name ?? ''}`} footer={<Button onClick={saveCity}>Save</Button>}>
+          <Modal wide open={!!city} onClose={() => setCity(null)} title={`City: ${city?.name ?? ''}`} footer={<Button onClick={saveCity}>Save</Button>}>
             {city && <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Name"><Input value={city.name} onChange={(e) => setCity({ ...city, name: e.target.value })} /></Field>
@@ -512,9 +560,11 @@ export function TextsTab() {
                 <Field label="State"><Input value={city.state} onChange={(e) => setCity({ ...city, state: e.target.value })} /></Field>
                 <Field label="State (Hindi)"><Input value={city.state_hi} onChange={(e) => setCity({ ...city, state_hi: e.target.value })} /></Field>
               </div>
-              <Field label="City page intro (English)"><Textarea rows={4} value={city.intro ?? ''} onChange={(e) => setCity({ ...city, intro: e.target.value })} /></Field>
+              <LongText value={city.intro ?? ''} onChange={(intro) => setCity({ ...city, intro })} />
               <Field label="City page intro (Hindi)"><Textarea rows={4} value={city.intro_hi ?? ''} onChange={(e) => setCity({ ...city, intro_hi: e.target.value })} /></Field>
-              <Field label="City tier" hint="Area pages are made only for Tier-1 metros."><Select value={String(city.tier ?? 2)} onChange={(e) => setCity({ ...city, tier: Number(e.target.value) })}><option value="2">Tier-2 / Tier-3</option><option value="1">Tier-1 metro</option></Select></Field>
+              <Field label="Nearby cities (up to 5)" hint="Linked at the bottom of trade pages. None picked = other cities in the same state.">
+                <div className="flex flex-wrap gap-2">{m.cities.filter((x: any) => x.slug !== city.slug).map((x: any) => { const on = (city.nearby ?? []).includes(x.slug); return <button key={x.slug} type="button" onClick={() => setCity({ ...city, nearby: on ? city.nearby.filter((y: string) => y !== x.slug) : [...(city.nearby ?? []), x.slug].slice(0, 5) })} className={`rounded-full px-3 py-1 text-sm ring-1 ${on ? 'bg-brand text-white ring-brand' : 'bg-white ring-line'}`}>{x.name}</button>; })}</div>
+              </Field>
               <Toggle label="City pages on the website" checked={city.active} onChange={(v) => setCity({ ...city, active: v })} />
             </div>}
           </Modal>

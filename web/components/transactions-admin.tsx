@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Undo2 } from 'lucide-react';
-import { Async, Badge, Button, Empty, Input, Modal, Note, Select, Stat, Table, Textarea, useAsync, useToast } from '@/components/ui';
+import { Async, Badge, Button, Empty, Input, Modal, Note, Stat, Table, Textarea, useAsync, useToast } from '@/components/ui';
 import { adminApi } from '@/lib/api';
 import { useAdmin } from '@/lib/admin';
 import { dateTime, inr, mobile, pts } from '@/lib/format';

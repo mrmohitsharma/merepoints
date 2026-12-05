@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { Send, CheckCircle2, MessageCircle, Phone, Mail } from 'lucide-react';
+import { Send, CheckCircle2, MessageCircle, Phone } from 'lucide-react';
 import { COMPANY } from '@/lib/company';
 import { track } from '@/lib/track';
+import { sendLead } from '@/components/lead-form';
 
 export function ContactInteractive() {
   const [name, setName] = useState('');
@@ -11,19 +12,24 @@ export function ContactInteractive() {
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !contact.trim()) return;
+    if (name.trim().length < 2) return setError('Enter your name.');
+    const c = contact.trim();
+    if (!/^\S+@\S+\.\S+$/.test(c) && c.replace(/\D/g, '').length < 10) return setError('Enter a 10-digit mobile number or an email address.');
+    setError('');
     setBusy(true);
-
-    // Track contact form submission (Fix 2 in tracking doc)
-    track('contact_form_submit');
-
-    setTimeout(() => {
-      setBusy(false);
+    try {
+      await sendLead({ kind: 'contact', name, phone: c, message: message || undefined });
+      track('contact_form_submit');
       setSubmitted(true);
-    }, 400);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const whatsappUrl = `https://wa.me/${COMPANY.phone?.replace(/\D/g, '') || '919664403568'}?text=${encodeURIComponent('Hello Mere Points, I have an inquiry about my shop.')}`;
@@ -123,6 +129,7 @@ export function ContactInteractive() {
                 className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-soil placeholder:text-muted focus:border-forest focus:outline-none focus:ring-1 focus:ring-forest"
               />
             </div>
+            {error && <p role="alert" className="text-sm font-semibold text-bad">{error}</p>}
             <button
               type="submit"
               disabled={busy}

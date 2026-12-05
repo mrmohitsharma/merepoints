@@ -17,7 +17,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ city: stri
   const c = L.city(city);
   if (!cat || !c) return Response.json({ shops: [] });
   const shops = L.inCityCat(city, cat.code).map((l) => ({
-    name: l.name, url: `${SITE}${urls.shop('en', l.city, l.slug)}`, verified: !!l.verified, address: l.address, landmark: l.landmark,
+    name: l.name, url: `${SITE}${L.shopPath('en', l)}`, verified: !!l.verified, address: l.address, landmark: l.landmark,
     area: L.d.areas.find((a) => a.city === city && a.slug === l.area)?.name ?? null, pincode: l.pincode, lat: l.lat, lng: l.lng,
     phone: l.phone ? `+${l.phone}` : null, brands: l.brands.map((b) => L.brand(b)?.name ?? b), sells: l.trade ?? [], hours: l.hours, updatedAt: l.updatedAt,
   }));

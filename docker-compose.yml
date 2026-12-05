@@ -10,6 +10,10 @@ services:
     healthcheck: { test: ['CMD-SHELL', 'pg_isready -U merepoints'], interval: 3s, retries: 20 }
   api:
     build: ./api
+    # The server's own keys (JWT_SECRET, QR_SECRET, OTP_SECRET). Values under "environment" below still win.
+    env_file:
+      - path: ./api/.env
+        required: false
     environment:
       DATABASE_URL: postgres://merepoints:merepoints@db:5432/merepoints
       NODE_ENV: development
@@ -31,6 +35,7 @@ services:
       context: ./web
       args:
         NEXT_PUBLIC_API_URL: '/v1'
+        SEO_API_URL: ${SEO_API_URL:-}
         NEXT_PUBLIC_GOOGLE_CLIENT_ID: '89808930472-sid3pb9b3h69s8tqflq28bcfijg4sn54.apps.googleusercontent.com'
     ports: ['3001:80']
 volumes:

@@ -15,7 +15,7 @@ export function getApiUrl(): string {
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? '/v1').replace(/\/$/, '');
 
-export type Portal = 'merchant' | 'admin';
+export type Portal = 'merchant' | 'admin' | 'expert';
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public details?: unknown) {
@@ -62,7 +62,7 @@ async function request<T>(portal: Portal, path: string, o: Opts = {}): Promise<T
   }
   if (res.status === 401 && token) {
     session.clear(portal);
-    if (typeof window !== 'undefined') window.location.href = `/${portal}/login/?expired=1`;
+    if (typeof window !== 'undefined') window.location.href = portal === 'expert' ? '/expert/?expired=1' : `/${portal}/login/?expired=1`;
   }
   if (o.raw) {
     if (!res.ok) throw new ApiError(res.status, 'ERROR', 'Download failed');
@@ -86,6 +86,8 @@ function client(portal: Portal) {
 
 export const merchantApi = client('merchant');
 export const adminApi = client('admin');
+/** A Site Expert looking after their own public profile. Kept apart from a shop sign-in on the same device. */
+export const expertApi = client('expert');
 
 export const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
 

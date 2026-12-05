@@ -4,7 +4,7 @@ import { E } from '../common/errors';
 import { PointsService } from '../points/points.service';
 import { RedeemService } from '../redeem/redeem.service';
 
-export const TX_GROUPS = ['given', 'redeemed', 'gifts', 'bonus', 'adjustments', 'reversals', 'returns', 'expiry'] as const;
+const TX_GROUPS = ['given', 'redeemed', 'gifts', 'bonus', 'adjustments', 'reversals', 'returns', 'expiry'] as const;
 type Group = (typeof TX_GROUPS)[number];
 
 /** Which kinds each filter tab shows. A bill with offer/product extra also appears under "bonus". */

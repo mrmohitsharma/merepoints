@@ -23,7 +23,9 @@ export default function Methodology() {
       <p>Only customers who earned points on a bill at a shop can review it.</p>
       <H n={5}>Phone numbers</H>
       <p>A shop&apos;s own number is shown when the shop is on Mere Points. For other shops, contact goes through Mere Points.</p>
-      <H n={6}>Corrections and removal</H>
+      <H n={6}>Contractors and tradespeople</H>
+      <p>Profiles are added by our team or by the person, and appear after our team approves them. Approved is not the same as Verified: a Verified badge means we also checked the phone number, identity and city. It is not a guarantee of the work. A profile marked Promoted is on the Pro plan and is listed higher; payment never buys Verified. A trade page for a city is offered to search engines only when it has at least three verified people.</p>
+      <H n={7}>Corrections and removal</H>
       <p>To correct or remove a listing, write to <a href={`mailto:${COMPANY.supportEmail}`}>{COMPANY.supportEmail}</a>, or <Link href="/get-started/">claim your shop</Link>.</p>
     </LegalPage>
     </>

@@ -18,5 +18,3 @@ export const COMPANY = {
   apkUrl: '/merepoints.apk',
 };
 
-/** True while any required legal detail is still a placeholder. */
-export const companyIncomplete = false;

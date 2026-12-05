@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Param, Post, Put, Query, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Post, Put, Query, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { AdminCtx, AdminOnly, AuthUser, CurrentAdmin, CurrentUser, Public } from '../common/auth';
@@ -6,7 +6,7 @@ import { parse } from '../common/util';
 import { MAX_UPLOAD_BYTES, UPLOAD_TYPES, UploadsService } from './uploads.service';
 
 const Slot = z.object({
-  purpose: z.enum(['product', 'ad', 'logo', 'bill']),
+  purpose: z.enum(['product', 'ad', 'logo', 'bill', 'pro']),
   contentType: z.enum(Object.keys(UPLOAD_TYPES) as [string, ...string[]]),
   size: z.number().int().positive().max(MAX_UPLOAD_BYTES),
 });

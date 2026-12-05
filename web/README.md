@@ -20,7 +20,7 @@ With the API running and demo data (`cd ../api && npm run seed`):
 ## Build
 
 ```bash
-NEXT_PUBLIC_API_URL=https://api.merepoints.in/v1 npx next build   # → out/ (upload to S3, see ../DEPLOY-AWS.md)
+NEXT_PUBLIC_API_URL=https://api.merepoints.in/v1 npx next build   # → out/
 ```
 
 Detail pages use query strings (`/admin/shop/?id=12`) so every page is a plain file.

@@ -5,6 +5,8 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { ListBody, NoData, SeoShell, ShopProfile, cityCrumbs, homeCrumbs, seoMeta, type Crumb } from '@/components/seo';
+import { hireSection, proMeta, proPage, tradeMeta, tradePage } from '@/components/pros';
+import { CityHub, StatePage, stateMeta } from '@/components/place-pages';
 import { rateMeta, ratePage, wholesaleInfo, wholesaleMeta, wholesalePage } from '@/components/seo-extra';
 import { type Lang, type Library, type SeoListing, NONE, lib, listingName, pick, slugOf, thin, urls, verifiedCount } from '@/lib/seo-data';
 import { MATERIALS } from '@/lib/seo-nav';
@@ -34,7 +36,19 @@ function listHead(L: Library, lang: Lang, o: { city: string; list: SeoListing[];
   return { title, description };
 }
 
-// ---------------------------------------------------------------- /explore/
+/** Title and description of an English city page that has contractors, with or without shops. */
+function hubHead(name: string, shops: number, people: number) {
+  const long = shops ? `Building Material Shops and Contractors in ${name}` : `Contractors in ${name}`;
+  const who = `${people} ${people === 1 ? 'contractor' : 'contractors'}`;
+  return {
+    title: long.length <= 60 ? long : `Shops and Contractors in ${name}`,
+    description: shops
+      ? `${shops} building material ${shops === 1 ? 'shop' : 'shops'} and ${who} in ${name}. See addresses, brands and work done, then get in touch.`
+      : `${who} in ${name} on Mere Points. See their work and localities, then reach them through Mere Points.`,
+  };
+}
+
+// ---------------------------------------------------------------- /hi/explore/ (English visitors use /cities/)
 export async function exploreMeta(lang: Lang): Promise<Metadata> {
   const t = T[lang];
   return seoMeta({ lang, path: urls.explore(lang), title: `${t.explore} | Mere Points`,
@@ -76,35 +90,26 @@ export async function cityParams() {
 export async function cityMeta(lang: Lang, city: string): Promise<Metadata> {
   const L = await lib();
   const c = L.city(city);
-  if (!c) return { robots: { index: false } };
+  if (!c) {
+    const s = lang === 'en' ? L.stateBySlug(city) : undefined;
+    return s ? stateMeta(L, s) : { robots: { index: false } };
+  }
   const name = lang === 'hi' ? c.nameHi : c.name;
   const list = L.inCity(city);
   const head = listHead(L, lang, { city, list, what: lang === 'hi' ? 'बिल्डिंग मटेरियल की दुकानें' : 'Building Material Shops', place: name, h1: T[lang].shopsIn(name) });
-  return seoMeta({ lang, path: urls.city(lang, city), ...head, noindex: thin(list) });
+  const people = lang === 'en' ? L.prosInCity(city).length : 0;
+  return seoMeta({ lang, path: urls.city(lang, city), ...head, ...(people ? hubHead(name, list.length, people) : {}), noindex: !L.cityIndexable(city) });
 }
 export async function cityPage(lang: Lang, city: string) {
   const L = await lib();
-  const c = L.city(city);
-  if (!c) return <NoData />;
-  const t = T[lang];
-  const name = lang === 'hi' ? c.nameHi : c.name;
-  const list = L.inCity(city);
-  const path = urls.city(lang, city);
-  const own = pick(lang, c.intro, c.introHi);
-  const o = { city, list, what: lang === 'hi' ? 'बिल्डिंग मटेरियल की दुकानें' : 'building material shops', place: name };
-  return (
-    <SeoShell lang={lang} city={city} path={path} crumbs={cityCrumbs(L, lang, city)}>
-      <ListBody L={L} lang={lang} path={path} h1={t.shopsIn(name)} list={list} answer={directAnswer(L, lang, o)}
-        intro={[...(own ? own.split(/\n{2,}/) : []), ...ownIntro(L, lang, city), ...(list.length ? listIntro(L, lang, o).slice(1) : [])]}
-        sections={[
-          { title: t.byCategory, items: L.catsOf(list).map(({ c: cat, n }) => ({ label: lang === 'hi' ? cat.labelHi : cat.label, href: urls.cityCat(lang, city, cat.slug), n })) },
-          { title: t.popularBrands, items: L.brandsOf(list).slice(0, 30).map(({ b, n }) => ({ label: b.name, href: urls.brand(lang, city, b.slug), n })) },
-          ...(lang === 'en' ? [...(L.ratesOn ? [{ title: "Today's rates", items: MATERIALS.map((m) => ({ label: m.menu, href: urls.rate(city, m.seg) })) }] : []),
-            { title: 'Wholesale', items: [{ label: `Wholesale markets in ${name}`, href: urls.wholesale(city) }] }] : []),
-        ]}
-        faq={listFaq(L, lang, o, L.text(city))} />
-    </SeoShell>
-  );
+  const s = lang === 'en' && !L.city(city) ? L.stateBySlug(city) : undefined;
+  return s ? <StatePage L={L} s={s} /> : <CityHub L={L} lang={lang} city={city} />;
+}
+/** The English route also serves state pages: /rajasthan/. */
+export async function placeParams() {
+  const L = await lib();
+  const p = [...L.cityPages().map((c) => ({ city: c.slug })), ...L.states().filter((s) => s.hasPage).map((s) => ({ city: s.slug }))];
+  return p.length ? p : none('city');
 }
 
 // ---------------------------------------------------------------- /jaipur/<segment>/
@@ -120,6 +125,7 @@ async function paramsFor(lang: Lang) {
       ...L.cityPages().map((c) => ({ city: c.slug, seg: 'wholesale-markets' })),
       ...L.wholesaleCatPages().map((x) => ({ city: x.city, seg: urls.wholesaleCat(x.city, x.cat).split('/')[2] })),
       ...L.stateWholesalePages().map((x) => ({ city: x.state, seg: urls.stateWholesale(x.state, x.cat).split('/')[2] })),
+      ...L.tradePages().map((x) => ({ city: x.city, seg: x.trade })),
     ] : []),
   ];
   return p.length ? p : none('city', 'seg');
@@ -153,6 +159,8 @@ export async function segMeta(lang: Lang, city: string, seg: string): Promise<Me
     if (m && L.ratesOn && L.city(city)) return rateMeta(L, city, m.key);
     const w = wholesaleInfo(L, city, seg);
     if (w) return wholesaleMeta(w);
+    const tr = L.tradeBySlug(seg);
+    if (tr && L.city(city)) return tradeMeta(L, city, tr);
   }
   return { robots: { index: false } };
 }
@@ -162,20 +170,18 @@ export async function segPage(lang: Lang, city: string, seg: string) {
   const t = T[lang];
   const cat = catInfo(L, lang, city, seg);
   if (cat) {
-    const o = { city, list: cat.list, what: cat.what, place: cat.cityN };
-    const areaPages = L.areasOf(city, cat.list).filter(({ a }) => L.hasAreaCat(city, a.slug, cat.cat.code));
+    const o = { city, list: cat.list, what: cat.what, place: cat.cityN, narrow: true };
     return (
       <SeoShell lang={lang} city={city} path={cat.path} crumbs={[...cityCrumbs(L, lang, city), { name: cat.what, path: cat.path }]}>
         <ListBody L={L} lang={lang} path={cat.path} h1={cat.h1} list={cat.list} answer={directAnswer(L, lang, o)}
           intro={[...ownIntro(L, lang, cat.key), ...(cat.list.length ? listIntro(L, lang, o).slice(1) : [])]}
           sections={[
-            { title: t.popularAreas, items: areaPages.map(({ a }) => ({ label: t.catIn(cat.what, lang === 'hi' ? a.nameHi : a.name), href: urls.areaCat(lang, city, a.slug, seg) })) },
             { title: lang === 'hi' ? `${cat.cityN} में और श्रेणियाँ` : `Related categories in ${cat.cityN}`, items: L.catsOf(L.inCity(city)).filter(({ c }) => c.slug !== seg).map(({ c, n }) => ({ label: t.catIn(lang === 'hi' ? c.labelHi : c.label, cat.cityN), href: urls.cityCat(lang, city, c.slug), n })) },
             { title: lang === 'hi' ? `${cat.cityN} के मुख्य ब्रांड` : `Top brands in ${cat.cityN}`, items: L.brandsOf(cat.list).slice(0, 30).map(({ b, n }) => ({ label: t.brandDealers(b.name, cat.cityN), href: urls.brand(lang, city, b.slug), n })) },
             ...(lang === 'en' ? [{ title: L.ratesOn ? "Today's rates and wholesale" : 'Wholesale', items: [
               ...MATERIALS.filter((m) => L.ratesOn && m.cat === cat.cat.code).map((m) => ({ label: m.menu, href: urls.rate(city, m.seg) })),
               ...(L.wholesale(city, cat.cat.code).length ? [{ label: `Wholesale ${cat.what.toLowerCase()}`, href: urls.wholesaleCat(city, seg) }] : []),
-              { label: 'Wholesale markets', href: urls.wholesale(city) }] }] : []),
+              { label: 'Wholesale markets', href: urls.wholesale(city) }] }, hireSection(L, city, L.tradesForCats([cat.cat.code]))] : []),
           ]}
           faq={listFaq(L, lang, o, L.text(cat.key))} />
       </SeoShell>
@@ -183,7 +189,7 @@ export async function segPage(lang: Lang, city: string, seg: string) {
   }
   const b = brandInfo(L, lang, city, seg);
   if (b) {
-    const o = { city, list: b.list, what: b.what, place: b.cityN };
+    const o = { city, list: b.list, what: b.what, place: b.cityN, narrow: true };
     const same = L.brandsOf(L.inCity(city)).filter(({ b: x }) => x.slug !== b.b.slug && x.categories.some((c) => b.b.categories.includes(c)));
     return (
       <SeoShell lang={lang} city={city} path={b.path} crumbs={[...cityCrumbs(L, lang, city), { name: b.h1, path: b.path }]}>
@@ -192,6 +198,7 @@ export async function segPage(lang: Lang, city: string, seg: string) {
           sections={[
             { title: t.popularBrands, items: same.slice(0, 20).map(({ b: x, n }) => ({ label: t.brandDealers(x.name, b.cityN), href: urls.brand(lang, city, x.slug), n })) },
             { title: t.categories, items: b.b.categories.map((code) => L.catByCode(code)).filter(Boolean).map((c) => ({ label: t.catIn(lang === 'hi' ? c!.labelHi : c!.label, b.cityN), href: urls.cityCat(lang, city, c!.slug) })) },
+            ...(lang === 'en' ? [hireSection(L, city, L.tradesForCats(b.b.categories))] : []),
           ]}
           faq={listFaq(L, lang, o, L.text(b.key))} />
       </SeoShell>
@@ -202,76 +209,53 @@ export async function segPage(lang: Lang, city: string, seg: string) {
     if (m && L.ratesOn && L.city(city)) return ratePage(L, city, m.key);
     const w = wholesaleInfo(L, city, seg);
     if (w) return wholesalePage(L, w);
+    const tr = L.tradeBySlug(seg);
+    if (tr && L.city(city)) return tradePage(L, city, tr);
   }
   return <NoData />;
 }
 
-// ---------------------------------------------------------------- /jaipur/malviya-nagar/plywood-shops/
-export async function areaCatParams() {
+// ---------------------------------------------------------------- /jaipur/plywood-shops/sharma-ply/ and /jaipur/painters/ramesh/
+async function leafFor(lang: Lang) {
   const L = await lib();
-  const p = L.areaCatPages().map((x) => ({ city: x.city, seg: x.area, cat: x.cat }));
-  return p.length ? p : none('city', 'seg', 'cat');
+  const p = [
+    ...L.d.listings.map((l) => ({ city: l.city, seg: L.shopCatSlug(l), slug: l.slug })),
+    ...(lang === 'en' ? L.pros.map((x) => ({ city: x.city, seg: x.trade, slug: x.slug })) : []),
+  ];
+  return p.length ? p : none('city', 'seg', 'slug');
 }
-function areaCatInfo(L: Library, lang: Lang, city: string, area: string, catSlug: string) {
-  const c = L.city(city), a = L.area(city, area), cat = L.catBySlug(catSlug);
-  if (!c || !a || !cat) return null;
-  const cityN = lang === 'hi' ? c.nameHi : c.name;
-  const areaN = lang === 'hi' ? a.nameHi : a.name;
-  const what = lang === 'hi' ? cat.labelHi : cat.label;
-  const place = `${areaN}, ${cityN}`;
-  return { c, a, cat, cityN, areaN, what, place, list: L.inAreaCat(city, area, cat.code), path: urls.areaCat(lang, city, area, catSlug), h1: T[lang].catIn(what, place), key: `${city}/${area}/${catSlug}` };
-}
-export async function areaCatMeta(lang: Lang, city: string, area: string, cat: string): Promise<Metadata> {
-  const L = await lib();
-  const s = areaCatInfo(L, lang, city, area, cat);
-  if (!s) return { robots: { index: false } };
-  return seoMeta({ lang, path: s.path, ...listHead(L, lang, { city, list: s.list, what: s.what, place: s.place, h1: s.h1 }), noindex: !L.hasAreaCat(city, area, s.cat.code) });
-}
-export async function areaCatPage(lang: Lang, city: string, area: string, catSlug: string) {
-  const L = await lib();
-  const s = areaCatInfo(L, lang, city, area, catSlug);
-  if (!s) return <NoData />;
-  const t = T[lang];
-  const o = { city, list: s.list, what: s.what, place: s.place, area };
-  const otherAreas = L.areasOf(city, L.inCityCat(city, s.cat.code)).filter(({ a }) => a.slug !== area && L.hasAreaCat(city, a.slug, s.cat.code));
-  return (
-    <SeoShell lang={lang} city={city} path={s.path} crumbs={[...cityCrumbs(L, lang, city), { name: s.what, path: urls.cityCat(lang, city, catSlug) }, { name: s.areaN, path: s.path }]}>
-      <ListBody L={L} lang={lang} path={s.path} h1={s.h1} list={s.list} answer={directAnswer(L, lang, o)} intro={[...ownIntro(L, lang, s.key), ...listIntro(L, lang, o).slice(1)]}
-        sections={[
-          { title: t.moreIn(s.cityN), items: [{ label: t.catIn(s.what, s.cityN), href: urls.cityCat(lang, city, catSlug) }, ...otherAreas.map(({ a }) => ({ label: t.catIn(s.what, lang === 'hi' ? a.nameHi : a.name), href: urls.areaCat(lang, city, a.slug, catSlug) }))] },
-        ]}
-        faq={listFaq(L, lang, o, L.text(s.key))} />
-    </SeoShell>
-  );
-}
-
-// ---------------------------------------------------------------- /shop/jaipur/sharma-ply-malviya-nagar/
-export async function shopParams() {
-  const L = await lib();
-  const p = L.d.listings.map((l) => ({ city: l.city, slug: l.slug }));
-  return p.length ? p : none('city', 'slug');
-}
-export async function shopMeta(lang: Lang, city: string, slug: string): Promise<Metadata> {
-  const L = await lib();
+export const leafParams = () => leafFor('en');
+export const hiLeafParams = () => leafFor('hi');
+const shopAt = (L: Library, city: string, seg: string, slug: string) => {
   const l = L.listing(city, slug);
-  if (!l) return { robots: { index: false } };
+  return l && L.shopCatSlug(l) === seg ? l : undefined;
+};
+export async function leafMeta(lang: Lang, city: string, seg: string, slug: string): Promise<Metadata> {
+  const L = await lib();
+  const l = shopAt(L, city, seg, slug);
+  if (!l) {
+    const p = lang === 'en' ? L.pro(city, seg, slug) : undefined;
+    return p ? proMeta(L, p) : { robots: { index: false } };
+  }
   const area = areaName(L, lang, city, l.area);
   const cityN = cityName(L, lang, city);
-  const cat = catLabel(L, lang, l.categories[0]);
+  const cat = catLabel(L, lang, l.mainCategory ?? l.categories[0]);
   const place = [area, cityN].filter(Boolean).join(', ');
   const title = lang === 'hi' ? `${listingName(lang, l)}, ${place} | ${cat}` : `${l.name}, ${place} | ${cat.replace(/s$/, '')}`;
   const bio = pick(lang, l.bio, l.bioHi);
-  return seoMeta({ lang, path: urls.shop(lang, city, slug), title, description: bio && bio.length <= 300 && !bio.includes('\n') ? bio : shopSummary(L, lang, l), image: l.photos[0] });
+  return seoMeta({ lang, path: L.shopPath(lang, l), title, description: bio && bio.length <= 300 && !bio.includes('\n') ? bio : shopSummary(L, lang, l), image: l.photos[0] });
 }
-export async function shopPage(lang: Lang, city: string, slug: string) {
+export async function leafPage(lang: Lang, city: string, seg: string, slug: string) {
   const L = await lib();
-  const l = L.listing(city, slug);
-  if (!l) return <NoData />;
-  const path = urls.shop(lang, city, slug);
+  const l = shopAt(L, city, seg, slug);
+  if (!l) {
+    const p = lang === 'en' ? L.pro(city, seg, slug) : undefined;
+    return p ? proPage(L, p) : <NoData />;
+  }
+  const path = L.shopPath(lang, l);
   const crumbs: Crumb[] = cityCrumbs(L, lang, city);
-  const cat = L.catByCode(l.categories[0]);
+  const cat = L.catBySlug(seg);
   if (cat) crumbs.push({ name: lang === 'hi' ? cat.labelHi : cat.label, path: urls.cityCat(lang, city, cat.slug) });
   crumbs.push({ name: listingName(lang, l), path });
   return <SeoShell lang={lang} city={city} path={path} crumbs={crumbs}><ShopProfile L={L} lang={lang} l={l} path={path} /></SeoShell>;
 }
-

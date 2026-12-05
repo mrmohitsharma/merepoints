@@ -15,11 +15,25 @@ export const metadata: Metadata = {
 };
 export const viewport = { themeColor: '#F4AA04' };
 
+/** Most shop types or brands one menu lists. */
+const MENU_LINKS = 8;
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const L = await lib();
   const nav = {
     rates: L.ratesOn,
-    cities: L.d.cities.map((c) => ({ slug: c.slug, name: c.name })),
+    // Only trades with enough checked people are offered in the menus.
+    pros: Object.fromEntries(L.d.cities.map((c) => [c.slug, [
+      ...(L.prosInCity(c.slug).length ? [{ label: `All contractors in ${c.name}`, href: `${urls.city('en', c.slug)}#contractors` }] : []),
+      ...L.liveTrades(c.slug).map((t) => ({ label: `${t.name} in ${c.name}`, href: urls.trade(c.slug, t.slug) })),
+    ]])),
+    // Shop types and brands appear only where at least one shop has them.
+    shops: Object.fromEntries(L.d.cities.map((c) => [c.slug, L.catsOf(L.inCity(c.slug)).slice(0, MENU_LINKS).map(({ c: cat }) => ({ label: `${cat.label} in ${c.name}`, href: urls.cityCat('en', c.slug, cat.slug) }))])),
+    brands: Object.fromEntries(L.d.cities.map((c) => [c.slug, L.brandsOf(L.inCity(c.slug)).slice(0, MENU_LINKS).map(({ b }) => ({ label: b.name, href: urls.brand('en', c.slug, b.slug) }))])),
+    wholesale: L.d.cities.filter((c) => L.wholesale(c.slug).length).map((c) => c.slug),
+    // Busiest city first: the menus use it until the visitor is on a city page.
+    cities: [...L.d.cities].sort((a, b) => L.listedIn(b.slug) - L.listedIn(a.slug) || a.name.localeCompare(b.name)).map((c) => ({ slug: c.slug, name: c.name })),
+    states: L.states().map((s) => ({ slug: s.slug, name: s.name, href: s.hasPage ? urls.state(s.slug) : `/cities/#${s.slug}` })),
     searches: L.cityCatPages().filter((x) => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 8)
       .map((x) => ({ href: urls.cityCat('en', x.city, x.cat), label: `${L.catBySlug(x.cat)!.label} in ${L.city(x.city)!.name}` })),
   };

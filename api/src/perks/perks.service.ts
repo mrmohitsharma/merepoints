@@ -15,7 +15,7 @@ export type GoalRow = {
 };
 
 /** "5 visits in 30 days" / "Spend ₹50,000 in 30 days" */
-export function goalLabel(g: { kind: string; target: string | number; period_days: number }) {
+function goalLabel(g: { kind: string; target: string | number; period_days: number }) {
   return g.kind === 'visits'
     ? `${Number(g.target)} visits in ${g.period_days} days`
     : `Spend ${inr(rupees(g.target))} in ${g.period_days} days`;

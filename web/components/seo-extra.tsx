@@ -107,7 +107,7 @@ export function wholesaleInfo(L: Library, first: string, seg: string): Wholesale
   if (!state || !cat) return null;
   const path = urls.stateWholesale(first, cat.slug), h1 = `Wholesale ${cat.name.toLowerCase()} dealers in ${state}`;
   return { kind: 'state', place: state, cat, list: L.inState(first, cat.code), path, h1,
-    crumbsFor: (x) => [...homeCrumbs('en').slice(0, 1), { name: state, path: `${urls.explore('en')}#${first}` }, { name: h1, path }] };
+    crumbsFor: () => [...homeCrumbs('en').slice(0, 1), { name: state, path: L.stateBySlug(first)?.hasPage ? urls.state(first) : `/cities/#${first}` }, { name: h1, path }] };
 }
 
 const wholesaleAnswer = (w: Wholesale) => {

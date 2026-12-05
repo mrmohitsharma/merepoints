@@ -6,14 +6,17 @@ Domain: `https://merepoints.com`. The website is a static export: every page is 
 
 | Table | Main fields | Relationships and indexing flags |
 |---|---|---|
-| `seo_cities` | slug, name, name_hi, state, state_hi, intro, active, sort, **tier** (1 metro, 2 other) | `tier = 1` allows area pages |
+| `seo_cities` | slug, name, name_hi, state, state_hi, intro, active, sort, **nearby[]** | `nearby` picks cross-linked cities; empty = same state |
 | `seo_areas` | id, city_slug, slug, name, active | belongs to a city |
 | `categories` | code, name, seo_slug, shops_label | added: **cement, steel, glass** |
 | `brands` | id, slug, name, categories[] | added: cement, steel and glass brands |
 | `seo_listings` (shops) | name, city_slug, area_id, address, landmark, pincode, geo, phone, categories[], brand_ids[], services[], hours, status, shop_id, **verified_at**, **trade_types[]** (retail, wholesale) | only `published` rows reach the website; `shop_id` marks a Mere Points member |
+| `trades` | slug, name, singular, schema_type, shop_category | 10 tradesperson types, each paired with a shop category |
+| `pros` | slug, name, city, trade, localities, tasks, photos, status, verified_at, plan, private phone, optional user | public only when `approved` |
+| `shop_endorsements`, `pro_leads` | recommendations by verified shops; website enquiries (kept 12 months) | |
 | **`material_rates`** | city_slug, material (cement, plywood, paint, steel), brand, spec, unit, price_min, price_max, as_of, source | unique per city, material, brand, spec, unit, date; website shows the newest date |
 
-Migration: `api/migrations/018_seo_discovery.sql`.
+Migrations: `api/migrations/018_seo_discovery.sql`, `019_pro_profiles.sql`.
 
 ## 2. Routes and rendering
 
@@ -25,8 +28,13 @@ Migration: `api/migrations/018_seo_discovery.sql`.
 | `/{city}/cement-price-today/`, `plywood-price-list/`, `paint-price-list/`, `tmt-bar-price-today/` | rates 45 days old or newer **and** 3+ verified dealers |
 | `/{city}/wholesale-markets/`, `/{city}/wholesale-{category}-market/` | 3+ verified wholesale shops |
 | `/{state}/wholesale-{category}-dealers/` | 3+ verified wholesale shops |
-| `/{city}/{area}/{category}-shops/` | built only for Tier-1 cities with 8+ verified shops in the area |
-| `/shop/{city}/{slug}/` | every published shop |
+| `/{city}/{category}-shops/{shop}/` | every published shop (under its main category) |
+| `/{city}/{trade}/` | 3+ verified people; below that it is also left out of menus and links |
+| `/{city}/{trade}/{person}/` | person is Verified and the profile has a description, jobs or photos |
+| `/cities/` | always: every city grouped by state, with `#state` jump links and a search box |
+| `/{state}/` | English; built for states with a listed city; indexed with 800+ words and 3+ verified shops or contractors |
+| `/{city}/` | a city appears once a shop or contractor in it is approved; indexed with 800+ words and 3+ verified; 6 cards, then Load more (all in the HTML) |
+| `/list-free/` | always (`/expert/`, the sign-in, is never indexed) |
 | `/brands/`, `/about/`, `/methodology/` | always |
 
 - Category, brand, rate and shop-directory text is English; city, category, brand and shop pages also have Hindi under `/hi/`. Rates, wholesale and the new company pages are English only.
@@ -37,9 +45,9 @@ Migration: `api/migrations/018_seo_discovery.sql`.
 ## 3. Page blueprint
 
 ```
-<header>  logo · Find Shops ▾ · Today's Rates ▾ · Top Brands ▾ · Kaise kaam karta hai · Site Experts · Pricing · Shop login · Register karein
+<header>  logo · Select City ▾ · Find Shops ▾ · Hire Contractors ▾ · Today's Rates ▾ (switch) · Top Brands ▾ · List Free
 <main>
-  <nav aria-label="Breadcrumb">  India › State › City › Page
+  <nav aria-label="Breadcrumb">  Home › City › Category or Trade › Profile
   <h1>
   <p>            two-sentence factual answer
   filter chips   Locality · Sells · Billing · Brands
@@ -62,9 +70,17 @@ Example (shortened):
 ## 4. Crawler files
 
 - `/robots.txt`: allows everyone, names the AI crawlers, blocks `/admin/` and `/merchant/`.
-- `/sitemap-index.xml` → `sitemap-cities`, `-categories`, `-rates`, `-brands`, `-shops`. Only indexable pages are listed.
+- `/sitemap-index.xml` → `sitemap-cities`, `-categories`, `-rates`, `-brands`, `-shops`, `-services`, `-pros`. Only indexable pages are listed.
 - `/llms.txt`, `/llms-full.txt`.
 - `/api/public/v1/{city}/{category}-shops.json`.
+
+## Pros
+
+- Added by Super Admin (one by one or CSV) or by the person at `/expert/`; public after approval. Approved is not Verified.
+- Free: 2 photos, 3 jobs without prices. Pro (granted by admin, free at launch): 6 photos, all jobs with prices, listed first as "Promoted", sees own enquiries.
+- Every profile ends with two link blocks: up to 4 other verified profiles (shops or people, rotating, same locality first) and a link to the paired shop category or trade.
+- A person's own number is never published: every page shows Mere Points 9664403568 and a name-and-number form.
+- Before this goes live: real SMS with `OTP_DEV_ECHO` off, and `POST /auth/google/link` must require an OTP.
 
 ## Monthly routine
 

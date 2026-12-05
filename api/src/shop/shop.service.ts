@@ -11,7 +11,7 @@ import { loadEntitlements, requireFeature } from '../billing/entitlements';
 const pct = z.number().min(0.01).max(50);                      // 5 = 5%
 
 /** Optional slabs by bill amount. Each applies from fromRupees up to the next slab; the last has no upper end. */
-export const RewardSlabsInput = z.array(z.object({ fromRupees: z.number().min(0).max(10_000_000), percent: pct }))
+const RewardSlabsInput = z.array(z.object({ fromRupees: z.number().min(0).max(10_000_000), percent: pct }))
   .min(2, 'Add at least two ranges, or use one flat %').max(10, 'Up to 10 ranges')
   .superRefine((s, ctx) => {
     if (s[0].fromRupees !== 0) ctx.addIssue({ code: 'custom', message: 'The first range must start at ₹0' });

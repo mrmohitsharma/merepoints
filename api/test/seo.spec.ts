@@ -98,15 +98,16 @@ describe('SEO library', () => {
     expect(d.publicPage).toMatchObject({ slug: l.slug, claim: false });
   });
 
-  it('page texts, cities, publish needs GitHub token', async () => {
+  it('page texts, cities, publish queues one request for the server job', async () => {
     await http().put('/v1/admin/seo/page-texts').set(A()).send({ key: 'jaipur/plywood-shops', intro: 'Jaipur plywood market…', faq: [{ q: 'Where to buy plywood?', a: 'Tonk Road and VKI.' }] }).expect(200);
     const ex = (await http().get('/v1/public/seo/export').expect(200)).body;
     expect(ex.texts['jaipur/plywood-shops'].faq).toHaveLength(1);
     expect((await http().put('/v1/admin/seo/page-texts').set(A()).send({ key: '../x', intro: 'a' })).body.code).toBe('BAD_KEY');
     await http().put('/v1/admin/seo/cities/ajmer').set(A()).send({ name: 'Ajmer', nameHi: 'अजमेर', state: 'Rajasthan', stateHi: 'राजस्थान', intro: 'Ajmer intro' }).expect(200);
     const r = await http().post('/v1/admin/seo/publish').set(A());
-    expect(r.body.code).toBe('PUBLISH_FAILED');
-    expect((await http().get('/v1/admin/seo/publishes').set(A()).expect(200)).body.publishes[0].ok).toBe(false);
+    expect(r.status).toBe(201);
+    expect((await http().get('/v1/admin/seo/publishes').set(A()).expect(200)).body.publishes[0]).toMatchObject({ state: 'requested', ok: false });
+    expect((await http().post('/v1/admin/seo/publish').set(A())).body.code).toBe('TOO_SOON');
     const support = await makeAdmin('support');
     expect((await http().post('/v1/admin/seo/listings').set(auth(support.token)).send({})).status).toBe(403);
   });
@@ -124,7 +125,7 @@ describe('verified shops, wholesale and monthly rates', () => {
     expect(off.verified_at).toBeNull();
     const ex = (await http().get('/v1/public/seo/export').expect(200)).body;
     expect(ex.listings.find((x: any) => x.slug === l.slug)).toMatchObject({ verified: false, trade: ['wholesale'] });
-    expect(ex.cities.find((c: any) => c.slug === 'jaipur').tier).toBe(2);
+    expect(ex.cities.find((c: any) => c.slug === 'jaipur').nearby).toEqual([]);
   });
 
   it('rates: a bad row saves nothing; the website gets only the newest date', async () => {

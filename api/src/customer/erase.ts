@@ -14,6 +14,8 @@ export async function eraseCustomerAccount(c: PoolClient, userId: number, actor:
                              WHERE id = $1 AND deleted_at IS NULL RETURNING mobile`, [userId])).rows[0];
   if (!u) throw E.notFound('Account');
   await c.query(`UPDATE customers SET city = NULL, upi_id = NULL, upi_verified_name = NULL, photo_url = NULL, profession = 'other', professions = '{other}', area = NULL, state = NULL, pincode = NULL, lat = NULL, lng = NULL, sms_on_earn = FALSE WHERE user_id = $1`, [userId]);
+  // The public profile, its recommendations and the enquiries sent to it go with the account.
+  await c.query(`DELETE FROM pros WHERE user_id = $1`, [userId]);
   await c.query(`DELETE FROM shop_members WHERE user_id = $1`, [userId]);
   await c.query(`DELETE FROM device_tokens WHERE user_id = $1`, [userId]);
   await c.query(`INSERT INTO audit_log (actor_id, admin_id, action, entity, entity_id) VALUES ($1, $2, $3, 'user', $4)`, [actor.userId ?? null, actor.adminId ?? null, action, String(userId)]);

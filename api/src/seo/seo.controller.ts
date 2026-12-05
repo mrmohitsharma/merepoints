@@ -3,13 +3,14 @@ import { z } from 'zod';
 import { AdminCtx, AdminOnly, AuthUser, CurrentAdmin, CurrentUser, Public } from '../common/auth';
 import { parse } from '../common/util';
 import { ListingInput, SeoService } from './seo.service';
+import { ProsService } from '../pros/pros.service';
 
 /** Data for the static website build (published shop pages only). */
 @Controller('public/seo')
 export class SeoPublicController {
-  constructor(private seo: SeoService) {}
+  constructor(private seo: SeoService, private pros: ProsService) {}
   @Public() @Get('export')
-  export() { return this.seo.exportForSite(); }
+  async export() { return { ...(await this.seo.exportForSite()), ...(await this.pros.exportForSite()) }; }
 }
 
 /** Reviews by customers who bought at the shop. */
@@ -69,7 +70,7 @@ export class SeoAdminController {
   @AdminOnly(...ops) @Put('page-texts')
   savePageText(@CurrentAdmin() a: AdminCtx, @Body() body: unknown) {
     const b = parse(z.object({
-      key: z.string().min(2).max(200), intro: z.string().max(4000).nullable().optional(), introHi: z.string().max(4000).nullable().optional(),
+      key: z.string().min(2).max(200), intro: z.string().max(20000).nullable().optional(), introHi: z.string().max(20000).nullable().optional(),
       faq: z.array(z.object({ q: z.string().min(3).max(200), a: z.string().min(3).max(1000), qHi: z.string().max(200).optional(), aHi: z.string().max(1000).optional() })).max(12).optional(),
     }), body);
     return this.seo.savePageText(a.id, b.key, b);
@@ -135,8 +136,8 @@ export class SeoAdminController {
 
 const CityInput = z.object({
   name: z.string().trim().min(2).max(60), nameHi: z.string().trim().min(1).max(60), state: z.string().trim().min(2).max(60), stateHi: z.string().trim().min(1).max(60),
-  intro: z.string().max(4000).nullable().optional(), introHi: z.string().max(4000).nullable().optional(), active: z.boolean().optional(), sort: z.number().int().optional(),
-  tier: z.number().int().min(1).max(2).optional(),
+  intro: z.string().max(20000).nullable().optional(), introHi: z.string().max(20000).nullable().optional(), active: z.boolean().optional(), sort: z.number().int().optional(),
+  nearby: z.array(z.string().max(40)).max(5).optional(),
 });
 const AreaInput = z.object({
   citySlug: z.string().min(2), name: z.string().trim().min(2).max(80), nameHi: z.string().trim().min(1).max(80),

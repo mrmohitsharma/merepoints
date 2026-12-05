@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
 import { z } from 'zod';
 import { AuthUser, CurrentShop, CurrentUser, ShopCtx, ShopRoute } from '../common/auth';
 import { parse } from '../common/util';

@@ -39,6 +39,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     { href: '/admin/shops/', label: 'Shops', icon: Store, badge: counts.pending, roles: ['owner', 'ops', 'support'] },
     { href: '/admin/disputes/', label: 'Disputes & payouts', icon: AlertTriangle, badge: counts.disputes, roles: ['owner', 'ops', 'support'] },
     { href: '/admin/seo/', label: 'Shop pages (SEO)', icon: Globe, roles: ['owner', 'ops', 'support'] },
+    { href: '/admin/pros/', label: 'Contractors (Site Experts)', icon: HardHat, roles: ['owner', 'ops', 'support'] },
     { href: '/admin/returns/', label: 'Bill returns', icon: Undo2, badge: counts.returns, roles: ['owner', 'ops', 'support'] },
     { href: '/admin/transactions/', label: 'Transactions', icon: ArrowLeftRight, roles: ['owner', 'ops', 'support'] },
     { href: '/admin/customers/', label: 'Customers', icon: Users, roles: ['owner', 'ops', 'support'] },

@@ -11,10 +11,10 @@ import { safeEqual } from '../common/util';
 export const UPLOAD_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
 /** Bill photos are shrunk on the phone, not here. This is only a safety ceiling against abuse, far above 500 KB. */
-export const MAX_BILL_PHOTO_BYTES = 10 * 1024 * 1024;
+const MAX_BILL_PHOTO_BYTES = 10 * 1024 * 1024;
 // Signed into the S3 URL, so the app must send the same header or S3 answers 403 SignatureDoesNotMatch.
 const CACHE_CONTROL = 'public, max-age=31536000, immutable';
-export type UploadPurpose = 'product' | 'ad' | 'logo' | 'bill';
+export type UploadPurpose = 'product' | 'ad' | 'logo' | 'bill' | 'pro';
 
 /**
  * Photo uploads. The app asks for an upload slot, PUTs the image bytes straight to it, then saves the
@@ -76,7 +76,7 @@ export class UploadsService {
   }
 
   private safePath(key: string) {
-    if (!/^(product|ad|logo|bill)\/\d{4}-\d{2}-\d{2}\/[A-Za-z0-9_-]+\.(jpg|png|webp)$/.test(key)) throw E.bad('BAD_KEY', 'Bad file name');
+    if (!/^(product|ad|logo|bill|pro)\/\d{4}-\d{2}-\d{2}\/[A-Za-z0-9_-]+\.(jpg|png|webp)$/.test(key)) throw E.bad('BAD_KEY', 'Bad file name');
     const p = resolve(this.localDir, key);
     if (!p.startsWith(this.localDir)) throw E.bad('BAD_KEY', 'Bad file name');
     return p;

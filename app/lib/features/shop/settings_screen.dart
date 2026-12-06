@@ -11,6 +11,7 @@ import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import '../auth/language_screen.dart';
 import '../auth/shop_signup_screen.dart';
+import 'message_screen.dart';
 import 'notifications_screen.dart';
 import 'offers_screen.dart';
 import 'packages_screen.dart';
@@ -51,6 +52,7 @@ class SettingsScreen extends StatelessWidget {
           item(Icons.inventory_2_outlined, 'Products', 'Gifts to redeem, and products that earn bonus points', const ShopProductsScreen()),
           item(Icons.local_offer_outlined, 'Offers', 'Bonus points offers, e.g. 2x for painters this week', const OffersScreen()),
           item(Icons.notifications_active_outlined, 'Notifications', 'Send offers to your customers and see who opened', const ShopNotificationsScreen()),
+          item(Icons.sms_outlined, 'Message customers', 'SMS to a group of your customers', const MessageScreen()),
           item(Icons.workspace_premium_outlined, 'Package & billing', 'Your package, what it includes, limits and upgrades', const PackagesScreen()),
           item(Icons.badge_outlined, 'Staff & roles', 'Who can add points, redeem, give manual points', const StaffScreen()),
         ],

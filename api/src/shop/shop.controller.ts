@@ -311,7 +311,7 @@ export class ShopController {
 
   @ShopRoute({ owner: true }) @Get('messages/count')
   async segmentCount(@CurrentShop() s: ShopCtx, @Query('segment') seg: Segment) {
-    return { count: await this.offers.countSegment(s.id, seg ?? 'all') };
+    return { count: await this.offers.countSegment(s.id, seg ?? 'all'), ready: this.offers.smsReady() };
   }
 
   @ShopRoute({ owner: true, writes: true }) @Post('messages')

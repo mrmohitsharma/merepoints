@@ -109,8 +109,12 @@ export class OffersService {
     return r!.n as number;
   }
 
+  /** Off until a real SMS provider delivers the outbox (SMS_LIVE=true), so no shop pays for messages that never arrive. */
+  smsReady() { return process.env.SMS_LIVE === 'true'; }
+
   /** Personalised SMS ({name}, {points}) to a customer group. Charges the shop's SMS balance. */
   async sendMessage(shopId: number, userId: number, seg: Segment, template: string) {
+    if (!this.smsReady()) throw E.forbidden('SMS_NOT_READY', 'Sending SMS to customers is coming soon. No credits were used.');
     const { where, params } = this.segmentSql(seg);
     return this.db.tx(async (c) => {
       const shop = (await c.query('SELECT name, sms_balance FROM shops WHERE id = $1 FOR UPDATE', [shopId])).rows[0];

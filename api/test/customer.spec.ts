@@ -105,7 +105,20 @@ describe('customer app', () => {
     expect(csv.text.split('\n').length).toBe(1 + 4); // 2 earns + hold + confirm
   });
 
+  it('SMS to a customer group is refused until SMS is live', async () => {
+    delete process.env.SMS_LIVE;
+    const A = await makeShop(admin);
+    await bill(A.owner.token, A.shopId, (await makeCustomer()).userId, 2000, 'SN-1').expect(201);
+    await http().post(`/v1/admin/shops/${A.shopId}/sms-credits`).set(auth(admin.token)).send({ count: 5 }).expect(201);
+    const count = (await http().get('/v1/shop/messages/count?segment=all').set(auth(A.owner.token, A.shopId)).expect(200)).body;
+    expect(count).toEqual({ count: 1, ready: false });
+    const no = await http().post('/v1/shop/messages').set(auth(A.owner.token, A.shopId)).send({ segment: 'all', text: 'Namaste {name}, you have {points} pts at our shop.' }).expect(403);
+    expect(no.body.code).toBe('SMS_NOT_READY');
+    expect((await pg.query('SELECT sms_balance FROM shops WHERE id = $1', [A.shopId])).rows[0].sms_balance).toBe(5);
+  });
+
   it('SMS to a customer group charges the shop balance', async () => {
+    process.env.SMS_LIVE = 'true';
     const A = await makeShop(admin);
     const c = await makeCustomer();
     await bill(A.owner.token, A.shopId, c.userId, 2000, 'SM-1').expect(201);

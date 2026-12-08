@@ -81,7 +81,7 @@ export class SeoService {
     return { cities, areas, categories, brands, services: SEO_SERVICES };
   }
 
-  async saveCity(adminId: number, slug: string, b: { name: string; nameHi: string; state: string; stateHi: string; intro?: string | null; introHi?: string | null; active?: boolean; sort?: number; nearby?: string[] }, create: boolean) {
+  async saveCity(adminId: number, slug: string, b: { name: string; nameHi: string; state: string; stateHi: string; intro?: string | null; introHi?: string | null; active?: boolean; sort?: number; nearby?: string[]; tier?: 1 | 2 }, create: boolean) {
     if (create && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) throw E.bad('BAD_SLUG', 'City link: small letters, numbers and dashes');
     // City pages live at merepoints.in/<city>/, next to the site's own pages.
     if (create && ['admin', 'merchant', 'shop', 'hi', 'explore', 'contact', 'terms', 'privacy', 'refunds', 'get-started', 'delete-account', 'brand', 'brands', 'about', 'methodology', 'api', 'sitemap', 'robots', 'expert', 'list-free', 'pro', 'cities'].includes(slug)) {
@@ -93,11 +93,11 @@ export class SeoService {
     }
     const r = create
       ? await this.db.pool.query(
-          `INSERT INTO seo_cities (slug, name, name_hi, state, state_hi, intro, intro_hi, active, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,COALESCE($8,TRUE),COALESCE($9,0))
-           ON CONFLICT (slug) DO NOTHING RETURNING slug`, [slug, b.name, b.nameHi, b.state, b.stateHi, b.intro ?? null, b.introHi ?? null, b.active ?? null, b.sort ?? null])
+          `INSERT INTO seo_cities (slug, name, name_hi, state, state_hi, intro, intro_hi, active, sort, tier) VALUES ($1,$2,$3,$4,$5,$6,$7,COALESCE($8,TRUE),COALESCE($9,0),COALESCE($10,2))
+           ON CONFLICT (slug) DO NOTHING RETURNING slug`, [slug, b.name, b.nameHi, b.state, b.stateHi, b.intro ?? null, b.introHi ?? null, b.active ?? null, b.sort ?? null, b.tier ?? null])
       : await this.db.pool.query(
-          `UPDATE seo_cities SET name = $2, name_hi = $3, state = $4, state_hi = $5, intro = $6, intro_hi = $7, active = COALESCE($8, active), sort = COALESCE($9, sort)
-            WHERE slug = $1 RETURNING slug`, [slug, b.name, b.nameHi, b.state, b.stateHi, b.intro ?? null, b.introHi ?? null, b.active ?? null, b.sort ?? null]);
+          `UPDATE seo_cities SET name = $2, name_hi = $3, state = $4, state_hi = $5, intro = $6, intro_hi = $7, active = COALESCE($8, active), sort = COALESCE($9, sort), tier = COALESCE($10, tier)
+            WHERE slug = $1 RETURNING slug`, [slug, b.name, b.nameHi, b.state, b.stateHi, b.intro ?? null, b.introHi ?? null, b.active ?? null, b.sort ?? null, b.tier ?? null]);
     if (!r.rowCount) throw create ? E.conflict('EXISTS', 'That city is already there') : E.notFound('City');
     if (b.nearby) await this.db.pool.query('UPDATE seo_cities SET nearby = ARRAY(SELECT slug FROM seo_cities WHERE slug = ANY($2) AND slug <> $1) WHERE slug = $1', [slug, b.nearby]);
     await this.audit(adminId, create ? 'seo.city.create' : 'seo.city.update', slug, b);
@@ -520,7 +520,7 @@ export class SeoService {
    */
   async exportForSite() {
     const [cities, areas, categories, brands, texts, listings, reviews, rates] = await Promise.all([
-      this.db.many('SELECT slug, name, name_hi, state, state_hi, intro, intro_hi, nearby FROM seo_cities WHERE active ORDER BY sort, name'),
+      this.db.many('SELECT slug, name, name_hi, state, state_hi, intro, intro_hi, nearby, tier FROM seo_cities WHERE active ORDER BY sort, name'),
       this.db.many('SELECT id, city_slug, slug, name, name_hi FROM seo_areas WHERE active ORDER BY name'),
       this.db.many('SELECT code, name, name_hi, seo_slug, shops_label, shops_label_hi FROM categories WHERE active AND seo_slug IS NOT NULL ORDER BY sort'),
       this.db.many('SELECT id, slug, name, categories FROM brands WHERE active ORDER BY sort, name'),
@@ -562,7 +562,7 @@ export class SeoService {
       generatedAt: new Date().toISOString(),
       contactPhone: config.seller.phone,
       services: SEO_SERVICES,
-      cities: cities.map((c: any) => ({ slug: c.slug, name: c.name, nameHi: c.name_hi, state: c.state, stateHi: c.state_hi, intro: c.intro, introHi: c.intro_hi, nearby: c.nearby })),
+      cities: cities.map((c: any) => ({ slug: c.slug, name: c.name, nameHi: c.name_hi, state: c.state, stateHi: c.state_hi, intro: c.intro, introHi: c.intro_hi, nearby: c.nearby, tier: Number(c.tier) })),
       ratesEnabled: ratesOn,
       rates: (ratesOn ? rates : []).map((r: any) => ({ city: r.city_slug, material: r.material, brand: r.brand, spec: r.spec, unit: r.unit, min: r.min, max: r.max, date: r.date, source: r.source })),
       areas: areas.map((a: any) => ({ id: Number(a.id), city: a.city_slug, slug: a.slug, name: a.name, nameHi: a.name_hi })),

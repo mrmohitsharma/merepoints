@@ -12,7 +12,7 @@ import { MATERIALS, TOP_BRANDS, type MaterialKey } from './seo-nav';
 
 export type Lang = 'en' | 'hi';
 
-export interface SeoCity { slug: string; name: string; nameHi: string; state: string; stateHi: string; intro: string | null; introHi: string | null; nearby?: string[] }
+export interface SeoCity { slug: string; name: string; nameHi: string; state: string; stateHi: string; intro: string | null; introHi: string | null; nearby?: string[]; tier?: 1 | 2 }
 /** A kind of tradesperson with its own page per city. */
 export interface SeoTrade { slug: string; name: string; singular: string; schema: string; shopCategory: string }
 /** A person's public profile. Their own number is never part of the export. */

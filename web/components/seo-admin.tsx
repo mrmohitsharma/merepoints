@@ -486,6 +486,7 @@ function StatesCard({ cities }: { cities: any[] }) {
 
 export function TextsTab() {
   const toast = useToast();
+  const { can } = useAdmin();
   const meta = useSeoMeta();
   const [city, setCity] = useState<any>(null);
   const [cat, setCat] = useState<any>(null);
@@ -500,7 +501,12 @@ export function TextsTab() {
     try { await adminApi.put('admin/seo/page-texts', { key: key.replace(/^\/|\/$/g, ''), intro: txt.intro || null, introHi: txt.introHi || null, faq: txt.faq.filter((x: any) => x.q && x.a) }); toast.ok('Saved'); } catch (e) { toast.error(e); }
   }
   async function saveCity() {
-    try { await adminApi.put(`admin/seo/cities/${city.slug}`, { name: city.name, nameHi: city.name_hi, state: city.state, stateHi: city.state_hi, intro: city.intro || null, introHi: city.intro_hi || null, active: city.active, nearby: city.nearby ?? [] }); toast.ok('Saved'); setCity(null); meta.reload(true); } catch (e) { toast.error(e); }
+    const body = { name: city.name.trim(), nameHi: city.name_hi.trim(), state: city.state.trim(), stateHi: city.state_hi.trim(), intro: city.intro || null, introHi: city.intro_hi || null, active: city.active, nearby: city.nearby ?? [], tier: Number(city.tier ?? 2) };
+    try {
+      if (city.isNew) await adminApi.post('admin/seo/cities', { ...body, slug: city.slug.trim() });
+      else await adminApi.put(`admin/seo/cities/${city.slug}`, body);
+      toast.ok(city.isNew ? 'City added' : 'Saved'); setCity(null); meta.reload(true);
+    } catch (e) { toast.error(e); }
   }
   async function saveCat() {
     try { await adminApi.put(`admin/seo/categories/${cat.code}`, { seoSlug: cat.seo_slug, nameHi: cat.name_hi, shopsLabel: cat.shops_label, shopsLabelHi: cat.shops_label_hi }); toast.ok('Saved'); setCat(null); meta.reload(true); } catch (e) { toast.error(e); }
@@ -537,10 +543,10 @@ export function TextsTab() {
               <div className="flex gap-2"><Button variant="secondary" onClick={() => setTxt({ ...txt, faq: [...txt.faq, { q: '', a: '' }] })}>+ Question</Button><Button onClick={saveText}>Save page text</Button></div>
             </div>}
           </Card>
-          <Card title="Cities">
+          <Card title="Cities" action={can('owner', 'ops') && <Button size="sm" onClick={() => setCity({ isNew: true, slug: '', name: '', name_hi: '', state: 'Rajasthan', state_hi: 'राजस्थान', intro: '', intro_hi: '', active: false, nearby: [], tier: 2 })}>+ City</Button>}>
             {m.cities.map((c: any) => (
               <button key={c.slug} type="button" onClick={() => setCity(c)} className="flex w-full justify-between border-b border-line py-2 text-left text-sm hover:bg-page">
-                <span><b>{c.name}</b> <span className="text-muted">{c.name_hi} · /{c.slug}/</span></span>{!c.active && <Badge tone="bad">off</Badge>}
+                <span><b>{c.name}</b> <span className="text-muted">{c.name_hi} · /{c.slug}/</span></span><span className="flex gap-1">{Number(c.tier) === 1 && <Badge>metro</Badge>}{!c.active && <Badge tone="bad">off</Badge>}</span>
               </button>
             ))}
           </Card>
@@ -552,8 +558,10 @@ export function TextsTab() {
               </button>
             ))}
           </Card>
-          <Modal wide open={!!city} onClose={() => setCity(null)} title={`City: ${city?.name ?? ''}`} footer={<Button onClick={saveCity}>Save</Button>}>
+          <Modal wide open={!!city} onClose={() => setCity(null)} title={city?.isNew ? 'New city' : `City: ${city?.name ?? ''}`} footer={<Button onClick={saveCity}>{city?.isNew ? 'Add city' : 'Save'}</Button>}>
             {city && <div className="space-y-3">
+              {city.isNew && <Field label="Page link (merepoints.in/…/)"><Input placeholder="kishangarh" value={city.slug} onChange={(e) => setCity({ ...city, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })} /></Field>}
+              {city.isNew && <Note>The link can't be changed later. Keep the city off until its shops are in, then switch it on and publish.</Note>}
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Name"><Input value={city.name} onChange={(e) => setCity({ ...city, name: e.target.value })} /></Field>
                 <Field label="Name (Hindi)"><Input value={city.name_hi} onChange={(e) => setCity({ ...city, name_hi: e.target.value })} /></Field>
@@ -565,6 +573,7 @@ export function TextsTab() {
               <Field label="Nearby cities (up to 5)" hint="Linked at the bottom of trade pages. None picked = other cities in the same state.">
                 <div className="flex flex-wrap gap-2">{m.cities.filter((x: any) => x.slug !== city.slug).map((x: any) => { const on = (city.nearby ?? []).includes(x.slug); return <button key={x.slug} type="button" onClick={() => setCity({ ...city, nearby: on ? city.nearby.filter((y: string) => y !== x.slug) : [...(city.nearby ?? []), x.slug].slice(0, 5) })} className={`rounded-full px-3 py-1 text-sm ring-1 ${on ? 'bg-brand text-white ring-brand' : 'bg-white ring-line'}`}>{x.name}</button>; })}</div>
               </Field>
+              <Field label="City size"><Select value={String(city.tier ?? 2)} onChange={(e) => setCity({ ...city, tier: Number(e.target.value) })}><option value="1">Metro (tier 1)</option><option value="2">Town (tier 2)</option></Select></Field>
               <Toggle label="City pages on the website" checked={city.active} onChange={(v) => setCity({ ...city, active: v })} />
             </div>}
           </Modal>

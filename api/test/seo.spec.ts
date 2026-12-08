@@ -111,6 +111,19 @@ describe('SEO library', () => {
     const support = await makeAdmin('support');
     expect((await http().post('/v1/admin/seo/listings').set(auth(support.token)).send({})).status).toBe(403);
   });
+
+  it('admin adds a new city with its tier; tier can be changed later and reaches the website data', async () => {
+    const body = { slug: 'kishangarh', name: 'Kishangarh', nameHi: 'किशनगढ़', state: 'Rajasthan', stateHi: 'राजस्थान', active: true, tier: 2 };
+    await http().post('/v1/admin/seo/cities').set(A()).send(body).expect(201);
+    expect((await http().post('/v1/admin/seo/cities').set(A()).send(body)).body.code).toBe('EXISTS');
+    expect((await http().post('/v1/admin/seo/cities').set(A()).send({ ...body, slug: 'admin' })).body.code).toBe('RESERVED');
+    expect((await http().post('/v1/admin/seo/cities').set(A()).send({ ...body, slug: 'x2', tier: 3 })).status).toBe(400);
+    await http().put('/v1/admin/seo/cities/kishangarh').set(A()).send({ name: 'Kishangarh', nameHi: 'किशनगढ़', state: 'Rajasthan', stateHi: 'राजस्थान', tier: 1 }).expect(200);
+    const ex = (await http().get('/v1/public/seo/export').expect(200)).body;
+    expect(ex.cities.find((c: any) => c.slug === 'kishangarh')).toMatchObject({ name: 'Kishangarh', tier: 1 });
+    const support = await makeAdmin('support');
+    expect((await http().post('/v1/admin/seo/cities').set(auth(support.token)).send({ ...body, slug: 'beawar' })).status).toBe(403);
+  });
 });
 
 describe('verified shops, wholesale and monthly rates', () => {

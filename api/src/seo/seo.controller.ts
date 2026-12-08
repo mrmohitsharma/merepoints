@@ -137,7 +137,7 @@ export class SeoAdminController {
 const CityInput = z.object({
   name: z.string().trim().min(2).max(60), nameHi: z.string().trim().min(1).max(60), state: z.string().trim().min(2).max(60), stateHi: z.string().trim().min(1).max(60),
   intro: z.string().max(20000).nullable().optional(), introHi: z.string().max(20000).nullable().optional(), active: z.boolean().optional(), sort: z.number().int().optional(),
-  nearby: z.array(z.string().max(40)).max(5).optional(),
+  nearby: z.array(z.string().max(40)).max(5).optional(), tier: z.union([z.literal(1), z.literal(2)]).optional(),
 });
 const AreaInput = z.object({
   citySlug: z.string().min(2), name: z.string().trim().min(2).max(80), nameHi: z.string().trim().min(1).max(80),

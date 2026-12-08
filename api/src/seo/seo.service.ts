@@ -315,7 +315,7 @@ export class SeoService {
 
   // ---------------------------------------------------------------- CSV import
   static CSV_COLUMNS = ['name', 'name_hi', 'city', 'area', 'address', 'landmark', 'pincode', 'phone', 'categories', 'brands', 'services', 'hours',
-    'bio', 'bio_hi', 'google_maps_url', 'google_place_id', 'lat', 'lng', 'photos', 'since_year', 'status', 'retail_wholesale', 'verified'];
+    'area_hi', 'bio', 'bio_hi', 'google_maps_url', 'google_place_id', 'lat', 'lng', 'photos', 'since_year', 'status', 'retail_wholesale', 'verified'];
 
   /**
    * Rows from a spreadsheet (CSV text). Lists inside a cell are separated by ";" or "|".
@@ -361,7 +361,7 @@ export class SeoService {
         if (!areaId) {
           newAreas.add(`${v.area} (${city})`);
           if (!dryRun) {
-            const a = await this.saveArea(adminId, null, { citySlug: city, name: v.area, nameHi: v.area });
+            const a = await this.saveArea(adminId, null, { citySlug: city, name: v.area, nameHi: v.area_hi || v.area });
             areaId = Number(a.id);
             areaBy.set(key, areaId);
           }

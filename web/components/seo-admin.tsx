@@ -265,8 +265,8 @@ export function ListingEditor({ id }: { id: string }) {
 }
 
 // ---------------------------------------------------------------- CSV import
-const SAMPLE = 'name,name_hi,city,area,address,landmark,pincode,phone,categories,brands,services,hours,bio,bio_hi,google_maps_url,google_place_id,lat,lng,photos,since_year,status,retail_wholesale,verified\n'
-  + '"Shree Ram Plywood",,Jaipur,Malviya Nagar,"12, Main Market",Near Gaurav Tower,302017,9812345678,plywood;hardware,Century Ply;Greenply;Hettich,cutting;gst_bill;home_delivery,"Mon–Sat 9:30 am – 8:30 pm","Family shop since 1998…",,,,26.8530,75.8047,,1998,draft,retail;wholesale,no\n';
+const SAMPLE = 'name,name_hi,city,area,area_hi,address,landmark,pincode,phone,categories,brands,services,hours,bio,bio_hi,google_maps_url,google_place_id,lat,lng,photos,since_year,status,retail_wholesale,verified\n'
+  + '"Shree Ram Plywood",,Jaipur,Malviya Nagar,मालवीय नगर,"12, Main Market",Near Gaurav Tower,302017,9812345678,plywood;hardware,Century Ply;Greenply;Hettich,cutting;gst_bill;home_delivery,"Mon–Sat 9:30 am – 8:30 pm","Family shop since 1998…",,,,26.8530,75.8047,,1998,draft,retail;wholesale,no\n';
 
 export function ImportTab() {
   const toast = useToast();

@@ -89,10 +89,13 @@ describe('SEO library', () => {
     expect((await pg.query(`SELECT categories FROM brands WHERE name = 'Unknown Tiles Co'`)).rows[0].categories).toEqual(['tiles']);
   });
 
-  it('CSV import: a row with no pincode or landmark still goes in', async () => {
-    const csv = 'Name,City,Area,Address,Pincode,Landmark,Categories,Status\nNo Pin Hardware,Ajmer,Naya Bazar,Naya Bazar,,,hardware,draft\n';
+  it('CSV import: a row with no pincode or landmark still goes in; new areas take the Hindi name', async () => {
+    const csv = 'Name,City,Area,Area_HI,Address,Pincode,Landmark,Categories,Status\nNo Pin Hardware,Ajmer,Bihari Ganj,बिहारी गंज,Bihari Ganj,,,hardware,draft\n';
     const r = (await http().post('/v1/admin/seo/import').set(A()).send({ csv, dryRun: false }).expect(201)).body;
     expect(r).toMatchObject({ ok: 1, failed: 0 });
+    // a new area gets the Hindi name from the sheet
+    const m = (await http().get('/v1/admin/seo/meta').set(A()).expect(200)).body;
+    expect(m.areas.find((a: any) => a.city_slug === 'ajmer' && a.name === 'Bihari Ganj').name_hi).toBe('बिहारी गंज');
   });
 
   it('claim: a shop registering from a page gets it linked on approval', async () => {

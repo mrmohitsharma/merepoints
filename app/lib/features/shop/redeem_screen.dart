@@ -60,7 +60,10 @@ class _RedeemScreenState extends State<RedeemScreen> {
     });
   }
 
-  int get _balance => asNum((widget.customer['atThisShop'] as Map)['balance']).toInt();
+  Map get _here => widget.customer['atThisShop'] as Map;
+  /// New points are locked for a while after a bill, so only unlocked points can be redeemed.
+  int get _balance => asNum(_here['available'] ?? _here['balance']).toInt();
+  int get _locked => asNum(_here['locked'] ?? 0).toInt();
 
   Future<void> _create(Map<String, dynamic> cfg) async {
     final body = <String, dynamic>{'customerId': widget.customer['id']};
@@ -121,6 +124,14 @@ class _RedeemScreenState extends State<RedeemScreen> {
                     ]),
                   ]),
                 ),
+                if (_locked > 0) ...[
+                  const SizedBox(height: 10),
+                  InfoNote('${pts(_locked)} new points are locked${_here['nextUnlockAt'] != null ? ' till ${shortDate(_here['nextUnlockAt'])}' : ''}. They can be redeemed after that.', icon: Icons.lock_clock, color: VP.amberText, bg: VP.amberSoft),
+                ],
+                if (asNum(_here['returnHeld'] ?? 0) > 0) ...[
+                  const SizedBox(height: 8),
+                  InfoNote('${pts(asNum(_here['returnHeld']))} points on hold for a bill return.', icon: Icons.undo, color: VP.amberText, bg: VP.amberSoft),
+                ],
                 const SizedBox(height: 14),
                 Segmented(labels: const ['Cash / UPI', 'Gift'], index: _tab, onChanged: (i) => setState(() => _tab = i)),
                 const SizedBox(height: 16),

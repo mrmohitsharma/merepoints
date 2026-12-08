@@ -9,6 +9,8 @@ import '../../widgets/common.dart';
 import '../../widgets/products.dart';
 import 'dues_card.dart';
 import 'history_screen.dart';
+import 'return_sheet.dart';
+import 'shop_review.dart';
 import 'product_detail_screen.dart';
 import 'rewards_widgets.dart';
 import 'shop_profile_screen.dart';
@@ -31,6 +33,8 @@ class ShopCardScreen extends StatelessWidget {
           final shop = d['shop'] as Map<String, dynamic>;
           final products = d['products'] as Map<String, dynamic>?;
           final history = (d['history'] as List).cast<Map<String, dynamic>>();
+          final returns = ((d['returns'] as List?) ?? const []).cast<Map<String, dynamic>>().where((r) => r['open'] == true).toList();
+          final locked = asNum(d['locked'] ?? 0);
           return ListView(padding: const EdgeInsets.only(top: 12, bottom: 24), children: [
             Container(
               margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -55,6 +59,11 @@ class ShopCardScreen extends StatelessWidget {
                 ])),
                 if (d['mixedRates'] == true) const Text('Some points were earned at an older value, so each pays at its own value.', style: TextStyle(color: Colors.white70, fontSize: 12)),
                 if (asNum(d['onHold']) > 0) Text('${pts(asNum(d['onHold']))} on hold for a redemption', style: const TextStyle(color: Color(0xFFF2C14E))),
+                if (locked > 0)
+                  Text('${pts(locked)} new points locked${d['nextUnlockAt'] != null ? ' till ${shortDate(d['nextUnlockAt'])}' : ''} · ${pts(asNum(d['available']))} usable now',
+                      style: const TextStyle(color: Color(0xFFF2C14E))),
+                if (asNum(d['returnHeld'] ?? 0) > 0) Text('${pts(asNum(d['returnHeld']))} on hold for a bill return', style: const TextStyle(color: Color(0xFFF2C14E))),
+                if (asNum(d['owed'] ?? 0) > 0) Text('${pts(asNum(d['owed']))} points owed from a return · taken from your next points here', style: const TextStyle(color: Colors.white70, fontSize: 13)),
                 const SizedBox(height: 12),
                 Row(children: [
                   Expanded(child: _MiniStat('Earned', pts(asNum(d['earned'])))),
@@ -64,6 +73,7 @@ class ShopCardScreen extends StatelessWidget {
               ]),
             ),
             const SizedBox(height: 10),
+            for (final r in returns) ReturnBanner(r: r, onChanged: reload),
             WhiteCard(
               color: d['canRedeem'] == true ? VP.greenSoft : VP.amberSoft,
               child: Row(children: [
@@ -71,7 +81,7 @@ class ShopCardScreen extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    d['canRedeem'] == true ? 'You can redeem. Minimum ${pts(asNum(d['minRedeem']))} · show My QR at the shop' : '${pts(asNum(d['minRedeem']) - asNum(d['points']))} more points to redeem here',
+                    d['canRedeem'] == true ? 'You can redeem. Minimum ${pts(asNum(d['minRedeem']))} · show My QR at the shop' : (locked > 0 && asNum(d['points']) >= asNum(d['minRedeem']) ? 'New points unlock${d['nextUnlockAt'] != null ? ' on ${shortDate(d['nextUnlockAt'])}' : ' soon'}, then you can redeem' : '${pts(asNum(d['minRedeem']) - asNum(d['available'] ?? d['points']))} more points to redeem here'),
                     style: TextStyle(fontWeight: FontWeight.w600, color: d['canRedeem'] == true ? const Color(0xFF0B5A40) : VP.amberText),
                   ),
                 ),
@@ -79,6 +89,7 @@ class ShopCardScreen extends StatelessWidget {
             ),
             ShopPerksPanel(perks: d['perks'] as Map<String, dynamic>?),
             DuesCard(shopId: shopId, shopName: '${shop['name']}'),
+            ShopReviewCard(shopId: shopId),
             if (products != null) _ShopProducts(redeem: (products['redeem'] as List).cast<Map<String, dynamic>>(), earn: (products['earn'] as List).cast<Map<String, dynamic>>(), reload: reload),
             SectionTitle('History here', trailing: TextButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HistoryScreen(shopId: shopId, title: '${shop['name']}'))), child: const Text('See all'))),
             for (final e in history.take(10)) HistoryRow(e: e, showShop: false),

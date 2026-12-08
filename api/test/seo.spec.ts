@@ -89,6 +89,12 @@ describe('SEO library', () => {
     expect((await pg.query(`SELECT categories FROM brands WHERE name = 'Unknown Tiles Co'`)).rows[0].categories).toEqual(['tiles']);
   });
 
+  it('CSV import: a row with no pincode or landmark still goes in', async () => {
+    const csv = 'Name,City,Area,Address,Pincode,Landmark,Categories,Status\nNo Pin Hardware,Ajmer,Naya Bazar,Naya Bazar,,,hardware,draft\n';
+    const r = (await http().post('/v1/admin/seo/import').set(A()).send({ csv, dryRun: false }).expect(201)).body;
+    expect(r).toMatchObject({ ok: 1, failed: 0 });
+  });
+
   it('claim: a shop registering from a page gets it linked on approval', async () => {
     const l = (await http().post('/v1/admin/seo/listings').set(A()).send({ name: 'Claim Me Hardware', citySlug: 'ajmer', addressLine: 'Kutchery Road', categories: ['hardware'], status: 'published' }).expect(201)).body;
     const s = await makeShop(admin, { claimSlug: l.slug });

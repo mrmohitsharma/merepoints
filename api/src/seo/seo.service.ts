@@ -383,7 +383,7 @@ export class SeoService {
       const num = (s?: string) => (s ? Number(s) : null);
       const trade = list(v.retail_wholesale).map((t) => t.toLowerCase());
       const input = ListingInput.safeParse({
-        name: v.name, nameHi: v.name_hi, citySlug: city ?? '', areaId, addressLine: v.address || v.area || v.city, landmark: v.landmark, pincode: v.pincode,
+        name: v.name, nameHi: v.name_hi, citySlug: city ?? '', areaId, addressLine: v.address || v.area || v.city, landmark: v.landmark || undefined, pincode: v.pincode || undefined,
         lat: num(v.lat), lng: num(v.lng), phone: v.phone, categories: cats.filter(Boolean), brandIds, services: services.filter(Boolean), hours: v.hours,
         bio: v.bio, bioHi: v.bio_hi, photos: list(v.photos), googleMapsUrl: v.google_maps_url, googlePlaceId: v.google_place_id,
         sinceYear: num(v.since_year), tradeTypes: trade.length ? trade : undefined, verified: /^(yes|true|1)$/i.test(v.verified ?? ''), status: ['draft', 'published', 'hidden'].includes(v.status) ? v.status : 'draft',

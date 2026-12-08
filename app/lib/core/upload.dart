@@ -9,7 +9,20 @@ import 'api.dart';
 
 /// Pick a photo (camera or gallery), ask the API for an upload slot, PUT the bytes, return the public URL.
 /// Photos are resized on the phone so they stay under the 2 MB limit on slow networks.
-Future<String?> pickAndUploadPhoto(BuildContext context, ApiClient api, {required String purpose, double maxWidth = 1200, int maxBytes = 2 * 1024 * 1024, bool shrink = false}) async {
+Future<String?> pickAndUploadPhoto(BuildContext context, ApiClient api, {required String purpose, double maxWidth = 1200, int maxBytes = 2 * 1024 * 1024, bool shrink = false}) async =>
+    (await _pickAndUpload(context, api, purpose: purpose, maxWidth: maxWidth, maxBytes: maxBytes, shrink: shrink))?.url;
+
+/// Same as [pickAndUploadPhoto], and also gives the photo's width and height (public profile photos need them for the website layout).
+Future<({String url, int w, int h})?> pickAndUploadPhotoSized(BuildContext context, ApiClient api, {required String purpose, double maxWidth = 1600, int maxBytes = 2 * 1024 * 1024}) async {
+  final r = await _pickAndUpload(context, api, purpose: purpose, maxWidth: maxWidth, maxBytes: maxBytes, shrink: true);
+  if (r == null) return null;
+  final image = await decodeImageFromList(r.bytes);
+  final size = (w: image.width, h: image.height);
+  image.dispose();
+  return (url: r.url, w: size.w, h: size.h);
+}
+
+Future<({String url, Uint8List bytes})?> _pickAndUpload(BuildContext context, ApiClient api, {required String purpose, required double maxWidth, required int maxBytes, required bool shrink}) async {
   final source = await showModalBottomSheet<ImageSource>(
     context: context,
     showDragHandle: true,
@@ -56,7 +69,7 @@ Future<String?> pickAndUploadPhoto(BuildContext context, ApiClient api, {require
   if (r.statusCode >= 300) throw ApiException(r.statusCode, 'UPLOAD_FAILED', 'Photo upload failed (${r.statusCode}). Please try again.');
   var url = '${slot['url']}';
   if (local >= 0 && url.contains('/files/')) url = '$kApiUrl${url.substring(url.indexOf('/files/'))}';
-  return url;
+  return (url: url, bytes: bytes);
 }
 
 /// Re-encodes a photo as JPEG, stepping quality and size down until it fits [args.$2] bytes. Runs in an isolate.

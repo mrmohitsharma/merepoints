@@ -56,6 +56,10 @@ final Map<String, String> professions = {
   'fabricator': 'Welder / fabricator',
   'kitchen_installer': 'Kitchen / wardrobe installer',
   'builder': 'Builder / site supervisor',
+  'ac_repair': 'AC repair & service',
+  'ro_repair': 'RO repair & service',
+  'waterproofing': 'Waterproofing contractor',
+  'pest_control': 'Pest control & anti-termite',
   'other': 'Other',
 };
 
@@ -63,7 +67,7 @@ final Map<String, String> professions = {
 final Map<String, String> professionIcons = {
   'carpenter': '🪚', 'painter': '🖌️', 'contractor': '👷', 'interior_designer': '🛋️', 'architect': '📐', 'plumber': '🔧',
   'electrician': '⚡', 'mason': '🧱', 'tile_fitter': '🔲', 'pop_ceiling': '🏠', 'fabricator': '🔥', 'kitchen_installer': '🍳',
-  'builder': '🏗️', 'other': '➕',
+  'builder': '🏗️', 'ac_repair': '❄️', 'ro_repair': '🚰', 'waterproofing': '💧', 'pest_control': '🐜', 'other': '➕',
 };
 
 /// Hindi names from the API, used when the app language is Hindi.

@@ -9,6 +9,7 @@ import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import '../auth/language_screen.dart';
+import 'pro_profile_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -107,6 +108,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         WhiteCard(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(children: [
+            row(Icons.storefront_outlined, 'My page on merepoints.in', 'Customers in your city find you and your work', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProProfileScreen()))),
             row(Icons.swap_horiz, context.t('switch_role'), s.shops.isEmpty ? 'Own a shop? Register it here' : 'Go to ${s.shops.first.name}', s.chooseRoleAgain),
             row(Icons.help_outline, 'Help & support', 'support@icca.co.in', () => launchUrl(Uri.parse('mailto:support@icca.co.in?subject=Mere%20Points%20help'))),
             row(Icons.policy_outlined, 'Terms & privacy', 'merepoints.in', () => launchUrl(Uri.parse('https://merepoints.in/privacy/'), mode: LaunchMode.externalApplication)),

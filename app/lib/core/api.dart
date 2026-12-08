@@ -66,6 +66,9 @@ class ApiClient {
   Future<dynamic> patch(String path, Object body, {bool shop = false}) =>
       _send(() => _http.patch(_uri(path), headers: _headers(shop: shop), body: jsonEncode(body)));
 
+  Future<dynamic> delete(String path, {bool shop = false}) =>
+      _send(() => _http.delete(_uri(path), headers: _headers(shop: shop)));
+
   /// Shop-scoped helpers (adds X-Shop-Id).
   Future<dynamic> sget(String path, {Map<String, dynamic>? query}) => get(path.isEmpty ? 'shop' : 'shop/$path', query: query, shop: true);
   Future<dynamic> spost(String path, [Object? body, String? idempotencyKey]) => post('shop/$path', body, true, idempotencyKey);

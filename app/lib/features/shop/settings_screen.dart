@@ -16,6 +16,7 @@ import 'notifications_screen.dart';
 import 'offers_screen.dart';
 import 'packages_screen.dart';
 import 'products_screen.dart';
+import 'pros_screen.dart';
 import 'rules_history_screen.dart';
 import 'staff_screen.dart';
 
@@ -55,6 +56,7 @@ class SettingsScreen extends StatelessWidget {
           item(Icons.sms_outlined, 'Message customers', 'SMS to a group of your customers', const MessageScreen()),
           item(Icons.workspace_premium_outlined, 'Package & billing', 'Your package, what it includes, limits and upgrades', const PackagesScreen()),
           item(Icons.badge_outlined, 'Staff & roles', 'Who can add points, redeem, give manual points', const StaffScreen()),
+          item(Icons.thumb_up_alt_outlined, 'Recommend Site Experts', 'Vouch for your painters, carpenters and plumbers on merepoints.in', const ShopProsScreen()),
         ],
         const SectionTitle('Account'),
         Padding(

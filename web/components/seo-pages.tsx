@@ -10,7 +10,7 @@ import { CityHub, StatePage, stateMeta } from '@/components/place-pages';
 import { rateMeta, ratePage, wholesaleInfo, wholesaleMeta, wholesalePage } from '@/components/seo-extra';
 import { type Lang, type Library, type SeoListing, NONE, lib, listingName, pick, slugOf, thin, urls, verifiedCount } from '@/lib/seo-data';
 import { MATERIALS } from '@/lib/seo-nav';
-import { T, areaName, catLabel, cityName, directAnswer, join, listFaq, listIntro, shopSummary } from '@/lib/seo-content';
+import { T, areaName, catLabel, cityDescription, cityName, cityTitle, directAnswer, join, listFaq, listIntro, shopSummary } from '@/lib/seo-content';
 
 const none = <K extends string>(...keys: K[]) => [Object.fromEntries(keys.map((k) => [k, NONE])) as Record<K, string>];
 const ownIntro = (L: Library, lang: Lang, key: string) => {
@@ -19,19 +19,22 @@ const ownIntro = (L: Library, lang: Lang, key: string) => {
   return s ? s.split(/\n{2,}/) : [];
 };
 
+/** "Tile & marble shops" → "Tile & Marble Shops" for titles. */
+const cap = (s: string) => s.replace(/\b([a-z])/g, (m) => m.toUpperCase()).replace(/\bAnd\b/g, 'and');
+
 /** Title and description of a page that lists shops. "Verified" is said only when shops carry the badge. */
 function listHead(L: Library, lang: Lang, o: { city: string; list: SeoListing[]; what: string; place: string; h1: string; brand?: string }) {
   const v = verifiedCount(o.list), n = o.list.length;
   if (lang === 'hi') return { title: o.h1, description: directAnswer(L, lang, o) };
   const long = o.brand ? `${o.brand} Dealers in ${o.place} – Address & Contact`
-    : v ? `Top ${v} ${o.what} in ${o.place} – Verified Dealers & Contacts` : `${o.what} in ${o.place} – Dealers & Contacts`;
+    : n ? `${cap(o.what)} in ${o.place} – ${n} ${n === 1 ? 'Shop' : 'Shops'}, Address & WhatsApp` : `${cap(o.what)} in ${o.place} – Dealers & Contacts`;
   // Search results cut titles at about 60 characters: drop the ending before the page name.
   const title = long.length <= 60 ? long : long.split(' – ')[0];
   const what = n === 1 ? o.what.toLowerCase().replace(/shops\b/, 'shop').replace(/dealers\b/, 'dealer') : o.what.toLowerCase();
   const brands = L.brandsOf(o.list).slice(0, 2).map(({ b }) => b.name);
   const trade = [o.list.some((l) => l.trade?.includes('wholesale')) && 'wholesale', o.list.some((l) => l.trade?.includes('retail')) && 'retail'].filter(Boolean) as string[];
   const description = n
-    ? `${v ? `${v} verified of ${n}` : n} ${what} in ${o.place}.${brands.length ? ` Brands: ${join(lang, brands)}.` : ''}${trade.length ? ` ${trade.join(' and ').replace(/^w/, 'W').replace(/^r/, 'R')}.` : ''} See address and hours, then call or WhatsApp.`
+    ? `${v ? `${v} verified of ${n}` : n} ${what} in ${o.place}.${brands.length ? ` Brands: ${join(lang, brands)}.` : ''}${trade.length ? ` ${trade.join(' and ').replace(/^w/, 'W').replace(/^r/, 'R')}.` : ''} See address and hours, then WhatsApp the shop.`
     : `${o.what} in ${o.place}: find dealers with address, brands and opening hours on Mere Points, or list your shop free.`;
   return { title, description };
 }
@@ -96,9 +99,10 @@ export async function cityMeta(lang: Lang, city: string): Promise<Metadata> {
   }
   const name = lang === 'hi' ? c.nameHi : c.name;
   const list = L.inCity(city);
-  const head = listHead(L, lang, { city, list, what: lang === 'hi' ? 'बिल्डिंग मटेरियल की दुकानें' : 'Building Material Shops', place: name, h1: T[lang].shopsIn(name) });
+  // Titles lead with the shop types people search for (Hardware, Paint, Furniture); a city with only contractors keeps its own.
+  const head = { title: cityTitle(lang, name, list.length), description: cityDescription(L, lang, city, name, list.length) };
   const people = lang === 'en' ? L.prosInCity(city).length : 0;
-  return seoMeta({ lang, path: urls.city(lang, city), ...head, ...(people ? hubHead(name, list.length, people) : {}), noindex: !L.cityIndexable(city) });
+  return seoMeta({ lang, path: urls.city(lang, city), ...head, ...(people && !list.length ? hubHead(name, list.length, people) : {}), noindex: !L.cityIndexable(city) });
 }
 export async function cityPage(lang: Lang, city: string) {
   const L = await lib();

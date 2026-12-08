@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { BadgeCheck, Clock, Gift, MapPin, MessageCircle, Navigation, Phone, ShieldCheck, Star, Store, Truck } from 'lucide-react';
+import { BadgeCheck, Clock, Gift, MapPin, MessageCircle, Navigation, ShieldCheck, Star, Store, Truck } from 'lucide-react';
 import { SiteFooter, SiteHeader } from '@/components/site';
 import { GoogleMap, GoogleRating } from '@/components/seo-google';
 import { ProsAtShop } from '@/components/pros';
@@ -79,7 +79,7 @@ export function shopSchema(L: Library, l: SeoListing) {
     '@type': SCHEMA_TYPE[l.categories[0]] ?? 'LocalBusiness', '@id': `${SITE}${L.shopPath('en', l)}#shop`,
     name: l.name, url: `${SITE}${L.shopPath('en', l)}`,
     image: l.photos.length ? l.photos : undefined,
-    telephone: l.phone ? `+${l.phone}` : undefined,
+    telephone: l.verified && l.phone ? `+${l.phone}` : undefined,
     address: { '@type': 'PostalAddress', streetAddress: [l.address, l.landmark].filter(Boolean).join(', '), addressLocality: [areaName(L, 'en', l.city, l.area), city?.name].filter(Boolean).join(', '), addressRegion: city?.state, postalCode: l.pincode ?? undefined, addressCountry: 'IN' },
     geo: l.lat != null ? { '@type': 'GeoCoordinates', latitude: l.lat, longitude: l.lng } : undefined,
     brand: l.brands.length ? l.brands.map((b) => ({ '@type': 'Brand', name: brandName(L, b) })) : undefined,
@@ -151,13 +151,24 @@ export function VerifiedBadge({ lang }: { lang: Lang }) {
 }
 const tradeName = (lang: Lang, t: string) => (t === 'wholesale' ? (lang === 'hi' ? 'थोक' : 'Wholesale') : lang === 'hi' ? 'खुदरा' : 'Retail');
 
+/** Buyers reach a shop on WhatsApp only, never by call. A verified shop with its own number gets the message directly;
+ *  every other shop's messages come to the Mere Points desk, with the shop's name already typed in. */
+export const WA_DESK = '919664403568';
+export function shopWhatsApp(L: Library, lang: Lang, l: SeoListing) {
+  const own = l.verified && l.phone ? l.phone.replace(/\D/g, '') : '';
+  const to = own ? (own.length === 10 ? `91${own}` : own) : WA_DESK;
+  const where = [areaName(L, 'en', l.city, l.area), cityName(L, 'en', l.city)].filter(Boolean).join(', ');
+  const text = lang === 'hi'
+    ? `नमस्ते, मुझे ${l.name} (${where}) के बारे में जानकारी चाहिए। यह दुकान मुझे Mere Points पर मिली।`
+    : `Hello, I want to enquire about ${l.name} (${where}). I found this shop on Mere Points.`;
+  return `https://wa.me/${to}?text=${encodeURIComponent(text)}`;
+}
+
 export function ShopCard({ L, lang, l }: { L: Library; lang: Lang; l: SeoListing }) {
   const t = T[lang];
   const area = areaName(L, lang, l.city, l.area);
   const addr = [l.address, l.landmark, area, cityName(L, lang, l.city), l.pincode].filter(Boolean).join(', ');
-  // A shop's own number shows only if it is on Mere Points; otherwise buyers reach it through us.
-  const phone = l.phone ? `+${l.phone}` : L.d.contactPhone;
-  const wa = phone ? `https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(`Hello, I found ${l.name} on Mere Points.`)}` : '';
+  const wa = shopWhatsApp(L, lang, l);
   return (
     <li data-area={l.area ?? ''} data-trade={(l.trade ?? []).join(' ')} data-service={l.services.join(' ')} data-brand={l.brands.join(' ')}
       className="flex flex-col rounded-2xl border-2 border-forest/55 bg-white p-5 transition hover:border-forest hover:shadow-md [&[hidden]]:hidden">
@@ -178,8 +189,7 @@ export function ShopCard({ L, lang, l }: { L: Library; lang: Lang; l: SeoListing
           {l.services.slice(0, 3).map((x) => <span key={x} className="rounded bg-forest-50 px-2 py-0.5 text-xs font-medium text-forest">{serviceName(L, lang, x)}</span>)}
         </p> : null}
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
-          {phone && <a href={`tel:${phone}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-forest px-3 text-sm font-bold text-white hover:bg-forest-dark"><Phone size={15} />{l.phone ? t.call : 'Mere Points'}</a>}
-          {wa && <a href={wa} target="_blank" rel="noopener nofollow" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-3 text-sm font-bold text-forest ring-1 ring-forest/25 hover:bg-forest-50"><MessageCircle size={15} />WhatsApp</a>}
+          <a href={wa} target="_blank" rel="noopener nofollow" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1f8f4e] px-3 text-sm font-bold text-white hover:bg-[#187a41]"><MessageCircle size={15} />WhatsApp</a>
           <Link href={L.shopPath(lang, l)} className="ml-auto text-sm font-bold text-forest hover:underline">{t.viewShop} →</Link>
         </div>
       </article>
@@ -247,7 +257,7 @@ export function ShopProfile({ L, lang, l, path }: { L: Library; lang: Lang; l: S
   const dir = l.lat != null && l.lng != null
     ? `https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}${l.googlePlaceId ? `&destination_place_id=${l.googlePlaceId}` : ''}`
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.name}, ${addr}`)}${l.googlePlaceId ? `&query_place_id=${l.googlePlaceId}` : ''}`;
-  const phone = l.phone ? `+${l.phone}` : L.d.contactPhone;
+  const wa = shopWhatsApp(L, lang, l);
   const peers = L.siblingShops(l);
   const mainCat = L.catBySlug(L.shopCatSlug(l));
   const trades = lang === 'en' ? L.tradesForCats(l.categories).filter((x) => L.tradeIndexable(l.city, x.slug)) : [];
@@ -345,8 +355,7 @@ export function ShopProfile({ L, lang, l, path }: { L: Library; lang: Lang; l: S
             <p className="flex gap-2 text-soil"><MapPin className="mt-0.5 shrink-0 text-forest" size={18} /><span><b className="block text-sm text-muted">{t.address}</b>{addr}</span></p>
             {l.hours && <p className="mt-3 flex gap-2 text-soil"><Clock className="mt-0.5 shrink-0 text-forest" size={18} /><span><b className="block text-sm text-muted">{t.hours}</b>{l.hours}</span></p>}
             <div className="mt-4 grid gap-2">
-              {phone && <a href={`tel:${phone}`} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-forest font-bold text-white hover:bg-forest-dark"><Phone size={18} />{l.phone ? t.call : 'Mere Points'}</a>}
-              {!l.phone && <p className="text-center text-xs text-muted">{t.callMp}</p>}
+              <a href={wa} target="_blank" rel="noopener nofollow" className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#1f8f4e] font-bold text-white hover:bg-[#187a41]"><MessageCircle size={18} />{lang === 'hi' ? 'WhatsApp पर पूछें' : 'Ask on WhatsApp'}</a>
               <a href={dir} target="_blank" rel="noopener" className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-white font-bold text-forest ring-1 ring-forest/25 hover:bg-forest-50"><Navigation size={18} />{t.directions}</a>
               {l.googleMapsUrl && <a href={l.googleMapsUrl} target="_blank" rel="noopener" className="text-center text-sm font-semibold text-forest hover:underline">{t.seeOnGoogle}</a>}
             </div>

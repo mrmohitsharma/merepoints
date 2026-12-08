@@ -62,7 +62,7 @@ export async function llms(full: boolean) {
         ...(l.brands.length ? [`- Brands: ${l.brands.map((b) => L.brand(b)?.name ?? b).join(', ')}`] : []),
         ...(l.trade?.length ? [`- Sells: ${l.trade.join(', ')}`] : []),
         ...(l.hours ? [`- Hours: ${clean(l.hours)}`] : []),
-        ...(l.phone ? [`- Phone: +${l.phone}`] : []));
+        ...(l.verified && l.phone ? [`- WhatsApp: +${l.phone}`] : []));
     }
     if (L.ratesOn) out.push('', '## Rates');
     for (const r of L.d.rates ?? []) out.push(`- ${r.city} · ${r.material} · ${clean(r.brand)} ${clean(r.spec)}: INR ${r.min}-${r.max} ${clean(r.unit)} (as of ${r.date})`);

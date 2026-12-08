@@ -30,8 +30,8 @@ export function rateMeta(L: Library, city: string, key: MaterialKey): Metadata {
     lang: 'en', englishOnly: true, path: s.path, noindex: !L.rateIndexable(city, key),
     title: s.date ? `${s.m.name} Price Today in ${s.c.name} (${month(s.date)}) & Top Dealers` : `${s.m.name} Price in ${s.c.name} & Dealers`,
     description: s.date
-      ? `Indicative ${s.m.name.toLowerCase()} prices in ${s.c.name}, updated ${day(s.date)}: brand, grade and price range.${v ? ` ${v} verified dealers.` : ''} Call a dealer for a quote.`
-      : `${s.m.name} dealers in ${s.c.name}. Price list will appear here once this month's rates are added. Call a dealer for today's quote.`,
+      ? `Indicative ${s.m.name.toLowerCase()} prices in ${s.c.name}, updated ${day(s.date)}: brand, grade and price range.${v ? ` ${v} verified dealers.` : ''} WhatsApp a dealer for a quote.`
+      : `${s.m.name} dealers in ${s.c.name}. Price list will appear here once this month's rates are added. WhatsApp a dealer for today's quote.`,
   });
 }
 
@@ -114,7 +114,7 @@ const wholesaleAnswer = (w: Wholesale) => {
   const what = w.cat ? `${w.cat.name.toLowerCase()} ` : 'building material ';
   const n = w.list.length;
   return n
-    ? `Mere Points lists ${n} wholesale ${what}${n === 1 ? 'dealer' : 'dealers'} in ${w.place}${verifiedCount(w.list) ? `, ${verifiedCount(w.list)} of them verified` : ''}. Call or WhatsApp a dealer below for bulk rates and delivery.`
+    ? `Mere Points lists ${n} wholesale ${what}${n === 1 ? 'dealer' : 'dealers'} in ${w.place}${verifiedCount(w.list) ? `, ${verifiedCount(w.list)} of them verified` : ''}. WhatsApp a dealer below for bulk rates and delivery.`
     : `No wholesale ${what}dealers are listed in ${w.place} on Mere Points yet. Wholesalers can list their shop free.`;
 };
 
@@ -127,7 +127,7 @@ export function wholesalePage(L: Library, w: Wholesale) {
   const gst = w.list.filter((l) => l.services.includes('gst_bill')).length;
   const delivery = w.list.filter((l) => l.services.includes('home_delivery')).length;
   const faq = w.list.length ? [
-    { q: `How do I get wholesale rates in ${w.place}?`, a: 'Call or WhatsApp the dealer with the brand, grade and quantity you need. Rates depend on quantity and transport.' },
+    { q: `How do I get wholesale rates in ${w.place}?`, a: 'WhatsApp the dealer with the brand, grade and quantity you need. Rates depend on quantity and transport.' },
     ...(gst ? [{ q: 'Do these wholesalers give a GST invoice?', a: `${gst} of the listed dealers say they give a GST bill. Confirm before ordering.` }] : []),
     ...(delivery ? [{ q: 'Is delivery available?', a: `${delivery} of the listed dealers deliver to home or site.` }] : []),
   ] : [];

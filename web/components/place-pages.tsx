@@ -6,7 +6,7 @@ import { ProCard, hireSection, proSchema } from '@/components/pros';
 import { LoadMore } from '@/components/load-more';
 import { ReadMore } from '@/components/read-more';
 import { type Lang, type Library, type SeoState, SITE, listingName, urls, verifiedCount } from '@/lib/seo-data';
-import { T, directAnswer, join, listFaq, listIntro } from '@/lib/seo-content';
+import { T, cityAnswer, cityH1, join, keyword, keywordFaq, keywordIn, keywordLine, keywordShops, listFaq, listIntro, topCats } from '@/lib/seo-content';
 import { MATERIALS } from '@/lib/seo-nav';
 
 export const CARDS_PER_LOAD = 6;
@@ -45,12 +45,17 @@ export function CityHub({ L, lang, city }: { L: Library; lang: Lang; city: strin
   const shops = sortShops(L.inCity(city));
   const people = en ? L.prosInCity(city) : [];
   const brands = L.brandsOf(shops);
-  const o = { city, list: shops, what: en ? 'building material shops' : 'बिल्डिंग मटेरियल की दुकानें', place: name };
-  const h1 = en && people.length ? `Building Material Shops and Contractors in ${name}` : t.shopsIn(name);
+  const o = { city, list: shops, what: en ? 'shops' : 'दुकानें', place: name };
+  const h1 = cityH1(lang, name);
   // The Hindi page shows only Hindi text, so the English article is never repeated on a second address.
   const text = en ? L.cityContent(city) : [c.introHi, L.text(city)?.introHi].filter(Boolean).join('\n\n');
   const state = L.states().find((s) => s.cities.some((x) => x.slug === city));
   const nearby = L.nearbyCities(city);
+  // The five shop types people search for get a tile, then their own section; every other shop follows once.
+  const top = topCats(L, city).map((x) => ({ ...x, list: sortShops(x.list) }));
+  const shown = new Set(top.flatMap((x) => x.list.slice(0, CARDS_PER_LOAD).map((l) => l.slug)));
+  const rest = shops.filter((l) => !shown.has(l.slug));
+  const others = L.catsOf(shops).filter(({ c: cat }) => !top.some((x) => x.code === cat.code));
   return (
     <SeoShell lang={lang} city={city} path={path} crumbs={cityCrumbs(L, lang, city)}>
       {shops.length + people.length > 0 && <JsonLd data={{
@@ -58,17 +63,41 @@ export function CityHub({ L, lang, city }: { L: Library; lang: Lang; city: strin
         itemListElement: [...shops.map((l) => shopSchema(L, l)), ...people.map((p) => proSchema(L, p))].slice(0, 100).map((item, i) => ({ '@type': 'ListItem', position: i + 1, item })),
       }} />}
       <h1 className="mt-6 text-3xl font-black tracking-tight text-soil md:text-4xl">{h1}</h1>
-      <p className="mt-3 max-w-3xl text-[17px] leading-relaxed text-soil/80">{directAnswer(L, lang, o)}</p>
+      <p className="mt-3 max-w-3xl text-[17px] leading-relaxed text-soil/80">{cityAnswer(L, lang, city, name, shops)}</p>
+      <nav aria-label={en ? 'Shop types' : 'दुकानों के प्रकार'} className="mt-6">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {top.map(({ code, cat, list }) => (
+            <li key={code}>
+              <Link href={list.length ? urls.cityCat(lang, city, cat!.slug) : '/list-free/'}
+                className="flex h-full flex-col rounded-2xl bg-white p-4 ring-1 ring-forest/15 transition hover:bg-forest-50 hover:ring-forest/40">
+                <span className="text-[17px] font-bold leading-snug text-soil">{keywordShops(lang, code)}</span>
+                <span className="mt-2 text-2xl font-black text-forest">{list.length}</span>
+                <span className="mt-auto pt-2 text-sm font-semibold text-forest">{list.length ? (en ? 'See all →' : 'सभी देखें →') : (en ? 'List your shop free →' : 'अपनी दुकान जोड़ें →')}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
       <Stats items={en
         ? [[shops.length, shops.length === 1 ? 'Shop' : 'Shops'], [verifiedCount(shops), 'Verified shops'], [people.length, people.length === 1 ? 'Contractor' : 'Contractors'], [people.filter((p) => p.verified).length, 'Verified contractors'], [brands.length, brands.length === 1 ? 'Brand' : 'Brands']]
         : [[shops.length, 'दुकानें'], [verifiedCount(shops), 'सत्यापित दुकानें'], [brands.length, 'ब्रांड']]} />
-      <Cards id="shops" title={t.shopsIn(name)} total={shops.length} label={en ? 'Load more' : 'और देखें'}
-        groups={chunk(shops, CARDS_PER_LOAD).map((g) => <ul key={g[0].slug} className={grid}>{g.map((l) => <ShopCard key={l.slug} L={L} lang={lang} l={l} />)}</ul>)} />
+      {top.filter((x) => x.list.length).map(({ code, cat, list }) => (
+        <section key={code} id={cat!.slug} className="mt-10 scroll-mt-24">
+          <h2 className="text-2xl font-bold text-soil">{keywordIn(lang, code, name)}</h2>
+          <p className="mt-1 max-w-3xl text-[16px] text-soil/75">{keywordLine(L, lang, city, name, code, list)}</p>
+          <ul className={`mt-4 ${grid}`}>{list.slice(0, CARDS_PER_LOAD).map((l) => <ShopCard key={l.slug} L={L} lang={lang} l={l} />)}</ul>
+          <p className="mt-4"><Link href={urls.cityCat(lang, city, cat!.slug)} className="font-semibold text-forest hover:underline">
+            {en ? `See all ${list.length} ${keyword(lang, code).toLowerCase()} shops in ${name} →` : `${name} की सभी ${list.length} ${keyword(lang, code)} की दुकानें देखें →`}
+          </Link></p>
+        </section>
+      ))}
+      <Cards id="shops" title={en ? `More shops in ${name}` : `${name} की और दुकानें`} total={rest.length} label={en ? 'Load more' : 'और देखें'}
+        groups={chunk(rest, CARDS_PER_LOAD).map((g) => <ul key={g[0].slug} className={grid}>{g.map((l) => <ShopCard key={l.slug} L={L} lang={lang} l={l} />)}</ul>)} />
       <Cards id="contractors" title={`Contractors in ${name}`} total={people.length}
         groups={chunk(people, CARDS_PER_LOAD).map((g) => <ul key={g[0].slug} className={grid}>{g.map((p) => <ProCard key={p.slug} L={L} p={p} />)}</ul>)} />
+      <Chips title={en ? 'More shop types' : 'और तरह की दुकानें'} items={others.map(({ c: cat, n }) => ({ label: t.catIn(en ? cat.label : cat.labelHi, name), href: urls.cityCat(lang, city, cat.slug), n }))} />
       <ReadMore title={en ? `About shops and contractors in ${name}` : `${name} के बारे में`} text={text} />
       {shops.length > 0 && <div className="mt-8 max-w-3xl space-y-3 text-[16px] leading-relaxed text-soil/80">{listIntro(L, lang, o).slice(1).map((p) => <p key={p}>{p}</p>)}</div>}
-      <Chips title={t.byCategory} items={L.catsOf(shops).map(({ c: cat, n }) => ({ label: en ? cat.label : cat.labelHi, href: urls.cityCat(lang, city, cat.slug), n }))} />
       <Chips title={t.popularBrands} items={brands.slice(0, 30).map(({ b, n }) => ({ label: b.name, href: urls.brand(lang, city, b.slug), n }))} />
       {en && <>
         {L.ratesOn && <Chips title="Today's rates" items={MATERIALS.map((m) => ({ label: m.menu, href: urls.rate(city, m.seg) }))} />}
@@ -80,7 +109,7 @@ export function CityHub({ L, lang, city }: { L: Library; lang: Lang; city: strin
           { label: 'All cities', href: '/cities/' },
         ]} />
       </>}
-      <Faq lang={lang} items={listFaq(L, lang, o, L.text(city))} />
+      <Faq lang={lang} items={[...keywordFaq(L, lang, city, name), ...listFaq(L, lang, o, L.text(city))]} />
       <JoinBox lang={lang} />
     </SeoShell>
   );

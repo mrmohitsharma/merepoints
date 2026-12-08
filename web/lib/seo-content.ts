@@ -138,9 +138,9 @@ export function listFaq(L: Library, lang: Lang, o: { city: string; list: SeoList
     const wholesale = list.filter((l) => l.trade?.includes('wholesale')).length;
     const gst = list.filter((l) => l.services.includes('gst_bill')).length;
     const timed = list.filter((l) => l.hours).length;
-    if (wholesale) faq.push({ q: `Can I buy wholesale in ${o.place}?`, a: `Yes, ${wholesale} of the listed shops sell wholesale. Use the Wholesale filter and call the shop for bulk rates.` });
+    if (wholesale) faq.push({ q: `Can I buy wholesale in ${o.place}?`, a: `Yes, ${wholesale} of the listed shops sell wholesale. Use the Wholesale filter and WhatsApp the shop for bulk rates.` });
     if (gst) faq.push({ q: `Do ${these} give a GST invoice?`, a: `${gst} of the listed shops say they give a GST bill. Confirm with the shop before you buy.` });
-    if (timed && !o.narrow) faq.push({ q: 'What are the shop timings?', a: `Timings differ by shop. ${timed} of the listed shops show their opening hours on their card; call before visiting on holidays.` });
+    if (timed && !o.narrow) faq.push({ q: 'What are the shop timings?', a: `Timings differ by shop. ${timed} of the listed shops show their opening hours on their card; send a WhatsApp before visiting on holidays.` });
     if (credit) faq.push({ q: 'Do they give credit to regular buyers?', a: `${fmt(lang, credit)} shops give credit to regular buyers and contractors. Ask the shop for its terms.` });
     if (!o.narrow) faq.push({ q: 'How can carpenters and painters earn rewards when they buy here?', a: members
       ? `${fmt(lang, members)} of these shops are on Mere Points. Register free in the Mere Points app, show your QR at billing and earn points; redeem them at the shop for cash or gifts.`
@@ -172,3 +172,85 @@ export function shopSummary(L: Library, lang: Lang, l: SeoListing) {
 const pickName = (lang: Lang, l: SeoListing) => (lang === 'hi' ? l.nameHi || l.name : l.name);
 
 export const clip = (s: string, n = 158) => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}…`);
+
+// ---------------------------------------------------------------- city pages: the shop types people search for
+/** Category codes city pages lead with, in this order. The title names the first three. */
+export const TOP_CATS = ['hardware', 'paints', 'furniture', 'plywood', 'sanitary'] as const;
+const KW: Record<Lang, Record<(typeof TOP_CATS)[number], string>> = {
+  en: { hardware: 'Hardware', paints: 'Paint', furniture: 'Furniture', plywood: 'Plywood', sanitary: 'Sanitary Ware' },
+  hi: { hardware: 'हार्डवेयर', paints: 'पेंट', furniture: 'फ़र्नीचर', plywood: 'प्लाइवुड', sanitary: 'सैनिटरी' },
+};
+/** "Hardware" / "हार्डवेयर": the word people type before "shop". */
+export const keyword = (lang: Lang, code: (typeof TOP_CATS)[number]) => KW[lang][code];
+/** "Hardware Shops" / "हार्डवेयर की दुकानें" */
+export const keywordShops = (lang: Lang, code: (typeof TOP_CATS)[number]) => (lang === 'hi' ? `${KW.hi[code]} की दुकानें` : `${KW.en[code]} Shops`);
+/** "Hardware Shops in Ajmer" / "अजमेर में हार्डवेयर की दुकानें" */
+export const keywordIn = (lang: Lang, code: (typeof TOP_CATS)[number], place: string) =>
+  lang === 'hi' ? `${place} में ${KW.hi[code]} की दुकानें` : `${KW.en[code]} Shops in ${place}`;
+
+/** The five shop types with their shop lists in this city, including empty ones. */
+export function topCats(L: Library, city: string) {
+  return TOP_CATS.map((code) => ({ code, cat: L.catByCode(code), list: L.inCityCat(city, code) })).filter((x) => !!x.cat);
+}
+const listWords = (lang: Lang, xs: string[]) => join(lang, xs);
+
+export function cityTitle(lang: Lang, place: string, n: number) {
+  if (lang === 'hi') return `${place} में हार्डवेयर, पेंट और फ़र्नीचर की दुकानें${n ? ` – ${fmt(lang, n)} दुकानें, WhatsApp सहित` : ''}`;
+  return `Hardware, Paint & Furniture Shops in ${place}${n ? ` – ${n} Shops with WhatsApp` : ''}`;
+}
+export function cityH1(lang: Lang, place: string) {
+  return lang === 'hi' ? `${place} में हार्डवेयर, पेंट, फ़र्नीचर, प्लाइवुड और सैनिटरी की दुकानें`
+    : `Hardware, Paint, Furniture, Plywood & Sanitary Ware Shops in ${place}`;
+}
+/** "16 hardware shops, 12 paint shops …", only the types that have shops. */
+function topCounts(L: Library, lang: Lang, city: string) {
+  return topCats(L, city).filter((x) => x.list.length).map(({ code, list }) => lang === 'hi'
+    ? `${fmt(lang, list.length)} ${KW.hi[code]}`
+    : `${list.length} ${KW.en[code].toLowerCase()} ${list.length === 1 ? 'shop' : 'shops'}`);
+}
+export function cityAnswer(L: Library, lang: Lang, city: string, place: string, shops: SeoListing[]) {
+  const counts = topCounts(L, lang, city);
+  const areas = L.areasOf(city, shops).slice(0, 2).map(({ a }) => (lang === 'hi' ? a.nameHi : a.name));
+  if (lang === 'hi') {
+    if (!shops.length) return `${place} में अभी दुकानें सूचीबद्ध नहीं हैं। अपनी दुकान मुफ़्त में जोड़ें।`;
+    return `${place} में Mere Points पर ${fmt(lang, shops.length)} दुकानें हैं${counts.length ? `, जिनमें ${listWords(lang, counts)} की दुकानें शामिल हैं` : ''}${areas.length ? `, ज़्यादातर ${listWords(lang, areas)} में` : ''}। हर दुकान का पता, खुलने का समय और ब्रांड नीचे देखें, और WhatsApp पर सीधे पूछें।`;
+  }
+  if (!shops.length) return `No shops are listed in ${place} on Mere Points yet. Shop owners can list their shop free.`;
+  return `Mere Points lists ${shops.length} ${shops.length === 1 ? 'shop' : 'shops'} in ${place}${counts.length ? `, including ${listWords(lang, counts)}` : ''}${areas.length ? `, mostly in ${listWords(lang, areas)}` : ''}. Each card shows the address, opening hours and brands, with a WhatsApp button to ask the shop.`;
+}
+export function cityDescription(L: Library, lang: Lang, city: string, place: string, n: number) {
+  const counts = topCounts(L, lang, city);
+  if (lang === 'hi') return n ? `${place} में ${fmt(lang, n)} दुकानें${counts.length ? `: ${listWords(lang, counts)} की दुकानें` : ''}। पता, ब्रांड और समय देखें, फिर WhatsApp करें।`
+    : `${place} में हार्डवेयर, पेंट, फ़र्नीचर, प्लाइवुड और सैनिटरी की दुकानें खोजें, या अपनी दुकान मुफ़्त में जोड़ें।`;
+  // Short form ("15 hardware, 12 paint … shops") so the whole line fits in a search result.
+  const short = topCats(L, city).filter((x) => x.list.length).map(({ code, list }) => `${list.length} ${KW.en[code].toLowerCase()}`);
+  return n ? `${n} shops in ${place}${short.length ? `: ${listWords(lang, short)} shops` : ''}. See address, brands and hours, then WhatsApp.`
+    : `Find hardware, paint, furniture, plywood and sanitary ware shops in ${place} on Mere Points, or list your shop free.`;
+}
+/** One question per shop type that has shops: "Where can I find a hardware shop in Ajmer?" */
+export function keywordFaq(L: Library, lang: Lang, city: string, place: string) {
+  return topCats(L, city).filter((x) => x.list.length).map(({ code, list }) => {
+    const n = list.length, kw = KW[lang][code];
+    const areas = L.areasOf(city, list).slice(0, 3).map(({ a }) => (lang === 'hi' ? a.nameHi : a.name));
+    const brands = L.brandsOf(list).slice(0, 3).map(({ b }) => b.name);
+    if (lang === 'hi') return {
+      q: `${place} में ${kw} की दुकान कहाँ मिलेगी?`,
+      a: `${place} में Mere Points पर ${fmt(lang, n)} ${kw} की ${n === 1 ? 'दुकान है' : 'दुकानें हैं'}${areas.length ? `, ज़्यादातर ${join(lang, areas)} में` : ''}।${brands.length ? ` यहाँ ${join(lang, brands)} जैसे ब्रांड मिलते हैं।` : ''} पूरी सूची, पता और WhatsApp "${keywordIn(lang, code, place)}" पेज पर है।`,
+    };
+    const w = kw.toLowerCase();
+    return {
+      q: `Where can I find a ${w} shop in ${place}?`,
+      a: `Mere Points lists ${n} ${w} ${n === 1 ? 'shop' : 'shops'} in ${place}${areas.length ? `, mostly in ${join(lang, areas)}` : ''}.${brands.length ? ` Brands stocked include ${join(lang, brands)}.` : ''} The full list with address and WhatsApp is on the "${keywordIn(lang, code, place)}" page.`,
+    };
+  });
+}
+
+/** One line under each shop-type heading: "15 hardware shops in Ajmer, mostly in Naya Bazar and Kaisarganj. Brands: …" */
+export function keywordLine(L: Library, lang: Lang, city: string, place: string, code: (typeof TOP_CATS)[number], list: SeoListing[]) {
+  const n = list.length, kw = KW[lang][code];
+  const areas = L.areasOf(city, list).slice(0, 2).map(({ a }) => (lang === 'hi' ? a.nameHi : a.name));
+  const brands = L.brandsOf(list).slice(0, 3).map(({ b }) => b.name);
+  if (lang === 'hi') return `${place} में ${fmt(lang, n)} ${kw} की ${n === 1 ? 'दुकान' : 'दुकानें'}${areas.length ? `, ज़्यादातर ${join(lang, areas)} में` : ''}।${brands.length ? ` ब्रांड: ${join(lang, brands)}।` : ''} हर ${kw} की दुकान पर WhatsApp से स्टॉक और भाव पूछें।`;
+  const w = kw.toLowerCase();
+  return `${n} ${w} ${n === 1 ? 'shop' : 'shops'} in ${place}${areas.length ? `, mostly in ${join(lang, areas)}` : ''}.${brands.length ? ` Brands: ${join(lang, brands)}.` : ''} Ask any ${w} shop about stock and rates on WhatsApp.`;
+}
